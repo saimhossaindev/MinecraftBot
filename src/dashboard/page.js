@@ -74,6 +74,7 @@ const DASHBOARD_HTML = `<!doctype html>
       <input id="mineResource" type="text" placeholder="Resource, e.g. iron">
       <button id="btnMine">Mine</button>
       <button id="btnScanOres">Scan ores</button>
+      <button id="btnAiAdvise">Ask AI</button>
     </div>
     <input id="chat" placeholder="Chat message for the bot to send in game" style="margin-top:10px">
     <div class="buttons"><button id="btnChat">Send chat</button></div>
@@ -140,6 +141,10 @@ function render(s) {
     row('Tasks completed', s.memory.completedCount) +
     row('Tasks failed', s.memory.failedCount)
   el('update').innerHTML =
+    row('AI advisor', s.ai && s.ai.enabled ? s.ai.provider + ' / ' + s.ai.model : 'off (set OPENROUTER_API_KEY)') +
+    (s.ai && s.ai.lastAdvice ? row('AI advice', s.ai.lastAdvice.suggestion) : '') +
+    (s.configWarnings && s.configWarnings.length
+      ? '<p class="sub">Config warnings: ' + s.configWarnings.map(esc).join('; ') + '</p>' : '') +
     row('Current version', s.update.currentVersion) +
     row('Auto-update', s.update.enabled ? (s.update.autoApply ? 'on, auto-apply' : 'on, manual apply') : 'off') +
     row('Manifest', s.update.manifestUrl || 'not set yet') +
@@ -184,6 +189,7 @@ el('btnUpgrade').onclick = function () { control('upgrade-equipment') }
 el('btnCraft').onclick = function () { control('craft', el('craftItem').value) }
 el('btnMine').onclick = function () { control('mine-resource', el('mineResource').value || 'iron') }
 el('btnScanOres').onclick = function () { control('scan-ores') }
+el('btnAiAdvise').onclick = function () { control('ai-advise') }
 el('btnCheckUpdate').onclick = function () { control('check-update') }
 el('btnStop').onclick = function () { if (confirm('Emergency stop the bot?')) control('emergency-stop') }
 el('btnClearStop').onclick = function () { control('clear-emergency-stop') }

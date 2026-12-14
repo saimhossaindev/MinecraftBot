@@ -75,6 +75,25 @@ All settings live in `config.json`: server profile, reconnect backoff, survival 
 - Human verification required → pause and ask the owner.
 - Owner emergency stop is always available in the dashboard and with Ctrl+C.
 
+## Configuration (Railway Variables)
+
+Everything is configurable by environment variables — the same names work in
+Railway's Variables tab and in a local `.env` file (see `.env.example` for
+all 46, including future-phase ones). The essentials:
+
+| Variable | Example |
+| --- | --- |
+| `MC_HOST` / `MC_PORT` | `play.jartexnetwork.com` / `25565` |
+| `MC_USERNAME` / `MC_OWNER` | `KitBot` / your Minecraft username |
+| `MC_PROTOCOL` / `MC_AUTH` | `767` / `offline` |
+| `AUTO_CONNECT` | `true` |
+| `DASHBOARD_TOKEN` | a long secret (required on Railway) |
+| `OPENROUTER_API_KEY` | `sk-or-...` (optional; enables the AI advisor) |
+| `OPENROUTER_MODEL` | `openai/gpt-4o-mini` |
+
+Startup logs print active settings with secrets masked, plus warnings for
+missing/invalid values. Full table in `RAILWAY.md`.
+
 ## Tests
 
 ```text

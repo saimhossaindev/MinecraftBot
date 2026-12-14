@@ -1,8 +1,13 @@
 {
   "ai": {
+    "enabled": false,
+    "provider": "deterministic",
+    "model": "",
+    "baseUrl": "https://openrouter.ai/api/v1",
+    "temperature": 0.3,
+    "maxTokens": 500,
     "decisionIntervalSeconds": 20,
-    "openRouterModel": "",
-    "provider": "deterministic"
+    "timeoutSeconds": 30
   },
   "bot": {
     "objective": "Start a survival adventure",
@@ -41,5 +46,10 @@
     "enabled": true,
     "keepBackups": 3,
     "manifestUrl": "https://raw.githubusercontent.com/saimhossaindev/MinecraftBot/main/update-manifest.json"
+  },
+  "autonomy": {
+    "enabled": false,
+    "intervalSeconds": 30,
+    "maxTasksPerRun": 5
   }
 }

@@ -1,7 +1,8 @@
 'use strict'
 const fs = require('fs')
 const path = require('path')
-const { ROOT, loadConfig, loadDotEnv } = require('./config')
+const { ROOT, loadConfig, loadDotEnv, maskedSummary } = require('./config')
+const { AiAdvisor } = require('./ai')
 const { Logger } = require('./logger')
 const { Memory } = require('./memory')
 const { SafetyController } = require('./safety')
@@ -24,12 +25,17 @@ const { createDashboard } = require('./dashboard/server')
 function createBot ({ configPath, dataDir } = {}) {
   loadDotEnv()
   const config = loadConfig(configPath)
-  const data = dataDir || path.join(ROOT, 'data')
+  const data = dataDir || config.dataDir || path.join(ROOT, 'data')
   fs.mkdirSync(data, { recursive: true })
 
   const logger = new Logger(path.join(ROOT, 'logs'))
   const memory = new Memory(path.join(data, 'memory.json'))
   if (!memory.data.objective && config.bot.objective) memory.setObjective(config.bot.objective)
+
+  for (const warning of config.warnings || []) logger.warn('config', warning)
+  logger.info('config', `Settings: ${JSON.stringify(maskedSummary(config))}`)
+  const ai = new AiAdvisor({ config, logger })
+  if (ai.enabled) logger.info('ai', `AI advisor on: ${config.ai.provider} / ${config.ai.model}`)
 
   const safety = new SafetyController()
   const scheduler = new TaskScheduler({ memory, safety, logger })
@@ -254,6 +260,11 @@ function createBot ({ configPath, dataDir } = {}) {
         connection.client.miner.returnHome()
           .then(() => reply('Back home.'))
           .catch(error => reply(`Return failed: ${error.message}`))
+      } else if (lower === 'ai' || lower === 'ai plan' || lower === 'advice') {
+        reply('Asking AI advisor...')
+        ai.advise({ situation: observe(snapshot), currentPlan, objective: memory.data.objective })
+          .then(advice => reply(`AI: ${advice.suggestion} (${advice.task})`))
+          .catch(error => reply(`AI failed: ${error.message}`))
       } else if (lower === 'eat') {
         connection.client.actions.eat()
           .then(name => reply(name ? `Ate ${name}.` : 'No food in my inventory.'))
@@ -298,6 +309,9 @@ function createBot ({ configPath, dataDir } = {}) {
       tasks: scheduler.status(),
       memory: memory.summary(),
       update: updater.status(),
+      ai: ai.status(),
+      config: maskedSummary(config),
+      configWarnings: config.warnings || [],
       logs: logger.recent(80)
     }
   }
@@ -379,6 +393,14 @@ function createBot ({ configPath, dataDir } = {}) {
       case 'scan-ores':
         return { veins: requireInGame().miner.scanOres().slice(0, 10)
           .map(v => ({ ore: v.ore, blocks: v.blocks.length, value: v.value })) }
+      case 'ai-advise': {
+        const advice = await ai.advise({
+          situation: observe(snapshot),
+          currentPlan,
+          objective: memory.data.objective
+        })
+        return { advice }
+      }
       case 'run-plan': {
         const planNow = replan('owner requested')
         const task = planNow.tasks[0]

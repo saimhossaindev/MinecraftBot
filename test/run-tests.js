@@ -709,6 +709,56 @@ async function main () {
     assert.strictEqual(miner.digSafety({ x: 2, y: 0, z: 0 }).safe, true)
   })
 
+  await test('Env config: Railway variables, OpenRouter auto-enable, masking', () => {
+    const { DEFAULTS, applyEnvOverrides, validateConfig, maskedSummary, deepMerge } = require('../src/config')
+    const config = deepMerge(DEFAULTS, {})
+    applyEnvOverrides(config, {
+      MC_HOST: 'play.example.com', MC_PORT: '25566', MC_USERNAME: 'RailwayBot',
+      MC_OWNER: 'Sam', MC_PROTOCOL: '767', AUTO_CONNECT: 'true',
+      DASHBOARD_TOKEN: 'supersecret', OPENROUTER_API_KEY: 'sk-or-test123',
+      OPENROUTER_MODEL: 'openai/gpt-4o-mini', PORT: '9999',
+      RAILWAY_ENVIRONMENT: 'production', LOW_HEALTH: '8', AUTONOMY_ENABLED: 'false'
+    })
+    assert.strictEqual(config.server.host, 'play.example.com')
+    assert.strictEqual(config.server.port, 25566)
+    assert.strictEqual(config.bot.username, 'RailwayBot')
+    assert.strictEqual(config.connection.autoConnect, true)
+    assert.strictEqual(config.dashboard.port, 9999)
+    assert.strictEqual(config.dashboard.host, '0.0.0.0')
+    assert.strictEqual(config.update.autoApply, false) // Railway
+    assert.strictEqual(config.ai.enabled, true) // key auto-enables
+    assert.strictEqual(config.ai.provider, 'openrouter')
+    assert.strictEqual(config.ai.model, 'openai/gpt-4o-mini')
+    assert.strictEqual(config.survival.lowHealth, 8)
+    const summary = JSON.stringify(maskedSummary(config))
+    assert.ok(!summary.includes('supersecret'))
+    assert.ok(!summary.includes('sk-or-test123'))
+    assert.deepStrictEqual(validateConfig(config), [])
+  })
+
+  await test('AI advisor: mocked OpenRouter response parsed, key in header', async () => {
+    const { AiAdvisor } = require('../src/ai')
+    let seenAuth = null
+    let seenBody = null
+    const advisor = new AiAdvisor({
+      config: { ai: { enabled: true, provider: 'openrouter', apiKey: 'sk-or-test', model: 'test/model', baseUrl: 'https://openrouter.ai/api/v1' } },
+      fetchImpl: async (url, options) => {
+        seenAuth = options.headers.Authorization
+        seenBody = JSON.parse(options.body)
+        return {
+          ok: true,
+          json: async () => ({ choices: [{ message: { content: '{"suggestion":"Mine iron next","reason":"Stone tools ready","task":"mine_iron"}' } }] })
+        }
+      }
+    })
+    const advice = await advisor.advise({ situation: { health: 20 }, objective: 'Survive' })
+    assert.strictEqual(seenAuth, 'Bearer sk-or-test')
+    assert.strictEqual(seenBody.model, 'test/model')
+    assert.strictEqual(advice.task, 'mine_iron')
+    assert.strictEqual(advisor.status().apiKeySet, true)
+    assert.ok(!JSON.stringify(advisor.status()).includes('sk-or-test'))
+  })
+
   console.log(`\n${passed} tests passed${process.exitCode ? ' (with failures above)' : ''}`)
 }
 

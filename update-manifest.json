@@ -1,7 +1,7 @@
 {
-  "version": "0.7.0",
-  "url": "https://github.com/saimhossaindev/MinecraftBot/releases/download/v0.7.0/kit-minecraft-ai-v0.7.0.zip",
-  "sha256": "e4fb116c365039fdac4a269c84549cc2a37241c0f97a3ebf2109bd7f1da28693",
-  "notes": "Phase 7: autonomous mining. Ore veins, staircase, strip mine, torches, lava safety, return home.",
+  "version": "0.7.1",
+  "url": "https://github.com/saimhossaindev/MinecraftBot/releases/download/v0.7.1/kit-minecraft-ai-v0.7.1.zip",
+  "sha256": "7fae21353412acb5f50fcec96b8669f5998ecd040f2b65a035656ec5606321a6",
+  "notes": "Railway Variables: 46 env vars incl. OpenRouter AI advisor (OPENROUTER_API_KEY/MODEL), masked startup summary, config warnings.",
   "channel": "stable"
 }
