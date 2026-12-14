@@ -210,6 +210,25 @@ class Navigator extends EventEmitter {
         physics.controls.left = this.replans % 2 === 0
         physics.controls.right = this.replans % 2 === 1
         this.escapeUntil = Date.now() + 1200
+        if (this.replans >= 3 && !this.diggingOut) {
+          // Likely in a pit/hole: dig the block ahead at head level to
+          // make a step out, like a player would.
+          this.diggingOut = true
+          const dx = Math.sign(Math.round(target.x - position.x)) || 1
+          const dz = Math.sign(Math.round(target.z - position.z))
+          const ahead = Math.abs(target.x - position.x) >= Math.abs(target.z - position.z)
+            ? { x: Math.floor(position.x) + dx, y: Math.floor(position.y) + 1, z: Math.floor(position.z) }
+            : { x: Math.floor(position.x), y: Math.floor(position.y) + 1, z: Math.floor(position.z) + dz }
+          const block = this.client.world.getBlock(ahead.x, ahead.y, ahead.z)
+          if (block && !block.isAir && block.name !== 'bedrock') {
+            this.logger?.warn('navigator', `Digging out through ${block.name} at ${ahead.x},${ahead.y},${ahead.z}`)
+            this.client.actions.digBlock(ahead)
+              .catch(() => null)
+              .finally(() => { this.diggingOut = false })
+          } else {
+            this.diggingOut = false
+          }
+        }
         this.planTo(target, this.goalRadius)
       }
     }

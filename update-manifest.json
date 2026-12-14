@@ -1,7 +1,7 @@
 {
-  "version": "1.4.3",
-  "url": "https://github.com/saimhossaindev/MinecraftBot/releases/download/v1.4.3/kit-minecraft-ai-v1.4.3.zip",
-  "sha256": "f13bb4294715f2b643938ac6bc524ee2cbc5f988044b073e9b8a03b7813e3693",
-  "notes": "v1.4.3: navigator stuck escape (sprint+jump+strafe), path log dedupe.",
+  "version": "1.4.4",
+  "url": "https://github.com/saimhossaindev/MinecraftBot/releases/download/v1.4.4/kit-minecraft-ai-v1.4.4.zip",
+  "sha256": "2877f508651b352941fc2fbb34bf0cd1da1fb377737f833f316141aca7cef0bf",
+  "notes": "v1.4.4: dig-out escape when stuck in pit/hole.",
   "channel": "stable"
 }
