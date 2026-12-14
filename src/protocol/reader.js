@@ -103,6 +103,15 @@ const build = {
   i64: value => { const b = Buffer.alloc(8); b.writeBigInt64BE(BigInt(value), 0); return b },
   f32: value => { const b = Buffer.alloc(4); b.writeFloatBE(value, 0); return b },
   f64: value => { const b = Buffer.alloc(8); b.writeDoubleBE(value, 0); return b },
+  i16: value => { const b = Buffer.alloc(2); b.writeInt16BE(value | 0, 0); return b },
+  position: (x, y, z) => {
+    const packed = (BigInt(x & 0x3ffffff) << 38n) |
+      (BigInt(z & 0x3ffffff) << 12n) |
+      BigInt(y & 0xfff)
+    const b = Buffer.alloc(8)
+    b.writeBigInt64BE(BigInt.asIntN(64, packed), 0)
+    return b
+  },
   byteArray: bytes => Buffer.concat([encodeVarInt(bytes.length), bytes]),
   uuid: uuid => Buffer.from(String(uuid).replace(/-/g, ''), 'hex'),
   concat: (...parts) => Buffer.concat(parts)

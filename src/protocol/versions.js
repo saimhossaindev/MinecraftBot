@@ -33,7 +33,7 @@ const VERSIONS = {
         teleportConfirm: 0x00, chatCommand: 0x04, chatMessage: 0x06,
         chunkBatchReceived: 0x08, clientCommand: 0x09, settings: 0x0a,
         customPayload: 0x12, cookieResponse: 0x11, keepAlive: 0x18, position: 0x1a,
-        positionLook: 0x1b, look: 0x1c, ground: 0x1d, entityAction: 0x25, pong: 0x27, heldItemSlot: 0x2f, armAnimation: 0x36, blockDig: 0x24, blockPlace: 0x38, useItem: 0x39
+        positionLook: 0x1b, look: 0x1c, ground: 0x1d, entityAction: 0x25, pong: 0x27, heldItemSlot: 0x2f, armAnimation: 0x36, blockDig: 0x24, blockPlace: 0x38, useItem: 0x39, windowClick: 0x0e, useEntity: 0x16, closeWindow: 0x0f
       }
     }
   },
@@ -63,7 +63,7 @@ const VERSIONS = {
         teleportConfirm: 0x00, chatCommand: 0x06, chatMessage: 0x08,
         chunkBatchReceived: 0x0a, clientCommand: 0x0b, settings: 0x0d,
         customPayload: 0x15, cookieResponse: 0x14, keepAlive: 0x1b, position: 0x1d,
-        positionLook: 0x1e, look: 0x1f, ground: 0x20, entityAction: 0x29, playerInput: 0x2a, pong: 0x2c, heldItemSlot: 0x34, armAnimation: 0x3c, blockDig: 0x28, blockPlace: 0x3f, useItem: 0x40
+        positionLook: 0x1e, look: 0x1f, ground: 0x20, entityAction: 0x29, playerInput: 0x2a, pong: 0x2c, heldItemSlot: 0x34, armAnimation: 0x3c, blockDig: 0x28, blockPlace: 0x3f, useItem: 0x40, windowClick: 0x11, useEntity: 0x19, closeWindow: 0x12
       }
     }
   },
@@ -93,7 +93,7 @@ const VERSIONS = {
         teleportConfirm: 0x00, chatCommand: 0x07, chatMessage: 0x09,
         chunkBatchReceived: 0x0b, clientCommand: 0x0c, settings: 0x0e,
         customPayload: 0x16, cookieResponse: 0x15, keepAlive: 0x1c, position: 0x1e,
-        positionLook: 0x1f, look: 0x20, ground: 0x21, entityAction: 0x2a, playerInput: 0x2b, pong: 0x2d, heldItemSlot: 0x35, armAnimation: 0x3f, blockDig: 0x29, blockPlace: 0x42, useItem: 0x43
+        positionLook: 0x1f, look: 0x20, ground: 0x21, entityAction: 0x2a, playerInput: 0x2b, pong: 0x2d, heldItemSlot: 0x35, armAnimation: 0x3f, blockDig: 0x29, blockPlace: 0x42, useItem: 0x43, windowClick: 0x12, useEntity: 0x1a, closeWindow: 0x13
       }
     }
   }

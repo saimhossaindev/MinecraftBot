@@ -659,6 +659,20 @@ async function main () {
     assert.deepStrictEqual(last, { x: 10, y: 1, z: 0 })
   })
 
+  await test('Block breaking times and tool rules', () => {
+    const { breakTicks, toolTypeFor } = require('../src/block-data')
+    assert.strictEqual(toolTypeFor('oak_log'), 'axe')
+    assert.strictEqual(toolTypeFor('stone'), 'pickaxe')
+    assert.strictEqual(toolTypeFor('dirt'), 'shovel')
+    // Oak log by hand: 2 hardness, 30 divisor -> 60 ticks (3s). Iron axe: 10 ticks.
+    assert.strictEqual(breakTicks('oak_log', null), 60)
+    assert.strictEqual(breakTicks('oak_log', 'iron_axe'), 10)
+    // Stone needs pickaxe for drop; by hand much slower.
+    assert.ok(breakTicks('stone', null) > breakTicks('stone', 'wooden_pickaxe'))
+    assert.strictEqual(breakTicks('bedrock', 'netherite_pickaxe'), Infinity)
+    assert.strictEqual(breakTicks('wheat', null), 1)
+  })
+
   console.log(`\n${passed} tests passed${process.exitCode ? ' (with failures above)' : ''}`)
 }
 

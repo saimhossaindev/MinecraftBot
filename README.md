@@ -2,7 +2,7 @@
 
 An autonomous Minecraft AI player being built **from scratch in pure Node.js** — no Mineflayer, no runtime dependencies at all. The Minecraft protocol, planner, memory, dashboard and auto-updater in this project are our own code.
 
-> **Honest status: Phase 4 of 13.** The bot logs in with our own protocol code, understands the world/inventory, and now **moves**: physics (gravity, jump, collision, swimming basics), A* pathfinding, goto/follow/come with stuck recovery — verified in game on a local vanilla 1.21.1 server (10-block goto in 1.9s, jumped a 1-block step, routed around a 2-high wall through its gap, followed a cow). It is Railway-ready: deploy from the GitHub repo, set Variables, done — see `RAILWAY.md`. Resource collection is Phase 5 — see `DEVELOPMENT_PLAN.md`.
+> **Honest status: Phase 5 of 13.** The bot logs in with our own protocol code, understands the world/inventory, moves with physics + A* pathfinding, and now **collects resources**: breaks blocks with correct tool/break-time rules, places blocks, equips items, picks up drops, chops wood, mines stone, hunts animals for meat and eats — verified in game on a local vanilla 1.21.1 server (4 oak logs collected, 3 stone mined into cobblestone, block placed, cow hunted for 3 beef + leather, bread eaten food 15→20). It is Railway-ready — see `RAILWAY.md`. Crafting is Phase 6 — see `DEVELOPMENT_PLAN.md`.
 
 ## Quick start (Windows)
 
@@ -29,7 +29,8 @@ No `npm install` is needed. There are no dependencies.
 - **Inventory** (`src/inventory.js`): window items/set-slot parsing with 1.21 data components (damage, enchantments, custom names, food), held item, equipment, item counts, empty/full detection.
 - **Registry data** (`src/data/registry-767.json`): 1,060 blocks / 26,684 block states, 1,333 items, 130 entity types for 1.21.1, generated from the vanilla server's own reports (`scripts/generate-registry-data.js`). Other protocols report names as unknown until their data is generated and tested.
 - **Movement** (`src/physics.js`, `src/pathfinder.js`, `src/navigator.js`): vanilla-style physics at 20 ticks/s, A* over standable positions (walk/diagonal/jump/drop, lava avoided), goto/follow with replanning when stuck, sprint when far and fed.
-- **Owner chat commands**: the player named in `bot.owner` / `MC_OWNER` can type in game chat: `come`, `follow`, `stop`, `goto x y z`, `pos`, `health`, `inventory`, `help`. Nobody else can command the bot.
+- **Owner chat commands**: the player named in `bot.owner` / `MC_OWNER` can type in game chat: `come`, `follow`, `stop`, `goto x y z`, `collect wood`, `mine stone`, `get food`, `eat`, `pos`, `health`, `inventory`, `help`. Nobody else can command the bot.
+- **Actions + collector** (`src/actions.js`, `src/collector.js`, `src/block-data.js`): dig with vanilla break times and tool rules, place blocks against faces, equip from hotbar or main inventory (window clicks, protocol 767), attack, eat best food, walk over drops; collector jobs verify inventory actually grew.
 - **Railway hosting**: `railway.toml` + `Procfile`, env-var config (`MC_HOST`, `MC_USERNAME`, `MC_OWNER`, `AUTO_CONNECT`, `DASHBOARD_TOKEN`...), `/healthz` health check, token-protected dashboard. Full steps in `RAILWAY.md`.
 - **Hierarchical planner** (`src/planner.js`): long-term goal → strategic objective → tasks → game actions. Survival rules (lava, low health, hunger, night, threats) always outrank progression (wood → stone → iron → armor → diamonds → base).
 - **Persistent memory + learning** (`src/memory.js`): objective, base, remembered locations, task success/failure rates. A task that keeps failing changes the planner's recovery advice. State survives restarts (`data/memory.json`).

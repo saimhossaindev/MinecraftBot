@@ -57,6 +57,42 @@ function createBot ({ configPath, dataDir } = {}) {
     onPlayerChat: chat => handleOwnerChat(chat)
   })
 
+  // Planner task handlers (Phase 5): real collection modules.
+  const requireInGame = () => {
+    if (!connection.client || connection.client.state !== 'play') {
+      throw new Error('Bot is not in game')
+    }
+    return connection.client
+  }
+  scheduler.register('collect_wood', async () => {
+    const result = await requireInGame().collector.collectWood(8)
+    if (result.collected === 0) throw new Error(result.reason)
+    return result
+  })
+  scheduler.register('mine_stone', async () => {
+    const result = await requireInGame().collector.mineStone(16)
+    if (result.collected === 0) throw new Error(result.reason)
+    return result
+  })
+  scheduler.register('gather_food', async () => {
+    const result = await requireInGame().collector.gatherFood({ count: 3 })
+    if (result.collected === 0) throw new Error(result.reason)
+    return result
+  })
+  scheduler.register('eat_food', async () => {
+    const eaten = await requireInGame().actions.eat()
+    if (!eaten) throw new Error('No food in inventory')
+    return { eaten }
+  })
+  scheduler.register('connect', async () => connection.connectBot())
+  scheduler.register('observe_world', async () => {
+    const client = requireInGame()
+    if (!client.inventory.known || client.world.chunks.size === 0) {
+      throw new Error('World/inventory not loaded yet')
+    }
+    return client.world.summary(client.position)
+  })
+
   function handleOwnerChat ({ senderName, message }) {
     const owner = (config.bot.owner || '').toLowerCase()
     if (!owner || !senderName || senderName.toLowerCase() !== owner) return
@@ -96,8 +132,29 @@ function createBot ({ configPath, dataDir } = {}) {
       } else if (lower === 'inventory') {
         const items = connection.client?.inventory.summary().items || []
         reply(items.length ? items.map(i => `${i.name} x${i.count}`).join(', ') : 'My inventory is empty.')
+      } else if (lower.startsWith('collect wood') || lower === 'get wood' || lower === 'chop wood') {
+        const count = Number(lower.split(/\s+/).pop()) || 8
+        reply(`Collecting ${count} wood.`)
+        connection.client.collector.collectWood(count)
+          .then(r => reply(`Collected ${r.collected} wood. ${r.reason === 'done' ? '' : r.reason}`))
+          .catch(error => reply(`Wood failed: ${error.message}`))
+      } else if (lower.startsWith('mine stone') || lower === 'get stone') {
+        const count = Number(lower.split(/\s+/).pop()) || 16
+        reply(`Mining ${count} stone.`)
+        connection.client.collector.mineStone(count)
+          .then(r => reply(`Mined ${r.collected} stone. ${r.reason === 'done' ? '' : r.reason}`))
+          .catch(error => reply(`Stone failed: ${error.message}`))
+      } else if (lower === 'get food' || lower === 'gather food' || lower === 'hunt') {
+        reply('Hunting for food.')
+        connection.client.collector.gatherFood({ count: 3 })
+          .then(r => reply(`Got ${r.collected} meat. ${r.reason === 'done' ? '' : r.reason}`))
+          .catch(error => reply(`Food failed: ${error.message}`))
+      } else if (lower === 'eat') {
+        connection.client.actions.eat()
+          .then(name => reply(name ? `Ate ${name}.` : 'No food in my inventory.'))
+          .catch(error => reply(`Eat failed: ${error.message}`))
       } else if (lower === 'help') {
-        reply('Commands: come, follow, stop, goto x y z, pos, health, inventory')
+        reply('Commands: come, follow, stop, goto x y z, collect wood, mine stone, get food, eat, pos, health, inventory')
       }
     } catch (error) {
       reply(`Error: ${error.message}`)
@@ -183,6 +240,28 @@ function createBot ({ configPath, dataDir } = {}) {
       case 'stop-moving':
         connection.stopMoving()
         return { stopped: true }
+      case 'collect-wood':
+        requireInGame().collector.collectWood(Number(value) || 8)
+          .catch(error => logger.warn('collector', `Collect wood failed: ${error.message}`))
+        return { collecting: 'wood' }
+      case 'mine-stone':
+        requireInGame().collector.mineStone(Number(value) || 16)
+          .catch(error => logger.warn('collector', `Mine stone failed: ${error.message}`))
+        return { collecting: 'stone' }
+      case 'gather-food':
+        requireInGame().collector.gatherFood({ count: 3 })
+          .catch(error => logger.warn('collector', `Gather food failed: ${error.message}`))
+        return { collecting: 'food' }
+      case 'eat':
+        return { eaten: await requireInGame().actions.eat() }
+      case 'run-plan': {
+        const planNow = replan('owner requested')
+        const task = planNow.tasks[0]
+        if (!task) return { plan: planNow.objective, task: null }
+        scheduler.runTask(task).catch(error =>
+          logger.warn('scheduler', `Task ${task.type} failed: ${error.message}`))
+        return { plan: planNow.objective, task: task.type }
+      }
       case 'check-update':
         return updater.checkAndMaybeApply()
       default:

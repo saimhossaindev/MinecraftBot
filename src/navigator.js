@@ -42,7 +42,7 @@ class Navigator extends EventEmitter {
 
   planTo (goal, goalRadius = 0) {
     const result = this.client.pathfinder.findPath(this.client.physics.position, goal, {
-      goalRadius: Math.max(0, Math.floor(goalRadius))
+      goalRadius: Math.max(0, Math.round(goalRadius))
     })
     this.path = result.path
     this.waypointIndex = this.path.length > 1 ? 1 : 0

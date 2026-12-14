@@ -10,8 +10,8 @@ behaviour must be tested on a controlled local server before it is claimed.
 | 2 | Login protocol from scratch: handshake/login/configuration/play states, compression, encryption + session join, keep-alive, teleport confirm, respawn, chat | **Done (v0.2.0)** — verified in game on local vanilla 1.21.1 offline server; Microsoft device-code sign-in screen still to add for online-mode accounts |
 | 3 | World model: chunk parsing, block/entity tracking, inventory packets; observer fed by real snapshots | **Done (v0.3.0)** — verified in game on local vanilla 1.21.1 (exact flat layers, placed blocks found, items counted, planner on real inventory) |
 | 4 | Movement & physics: position/velocity, collision, own A* pathfinding, follow/come/stop | **Done (v0.4.0)** — verified in game (goto, step jump, wall-with-gap route, follow); Railway-ready + GitHub repo |
-| 5 | Resource collection: wood/stone/food gathering, block breaking/placing, drops | Next |
-| 6 | Crafting & equipment: recipes, table/furnace, tool/armor progression, smelting | Planned |
+| 5 | Resource collection: wood/stone/food gathering, block breaking/placing, drops | **Done (v0.5.0)** — verified in game (logs, cobblestone, placement, hunt, eat) |
+| 6 | Crafting & equipment: recipes, crafting table/furnace use, tool progression | Next |
 | 7 | Autonomous mining: ore detection, tool choice, torches, lava safety, return to base | Planned |
 | 8 | Survival & combat: eating, shelter, threat response, weapon/shield, retreat | Planned |
 | 9 | AI strategic planning: optional OpenRouter adapter suggesting objectives inside deterministic guardrails | Planned |

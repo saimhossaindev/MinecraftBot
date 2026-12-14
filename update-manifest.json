@@ -1,7 +1,7 @@
 {
-  "version": "0.4.0",
-  "url": "https://github.com/saimhossaindev/MinecraftBot/releases/download/v0.4.0/kit-minecraft-ai-v0.4.0.zip",
-  "sha256": "bf9885a321206b61d2e34092a1628290d139b86fcb9556638557b84423d6bb9a",
-  "notes": "Phase 4: movement + pathfinding + Railway hosting. Physics, A* goto/follow/come, owner chat commands, env config, token dashboard.",
+  "version": "0.5.0",
+  "url": "https://github.com/saimhossaindev/MinecraftBot/releases/download/v0.5.0/kit-minecraft-ai-v0.5.0.zip",
+  "sha256": "8017453a6a59a2a443cacf6207e31ac9b68928172b6f13400db604dffebd3b94",
+  "notes": "Phase 5: resource collection. Dig/place/equip/eat, collect wood, mine stone, hunt food, owner commands, planner handlers.",
   "channel": "stable"
 }

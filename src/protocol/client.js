@@ -13,6 +13,8 @@ const { Inventory, readSlot } = require('../inventory')
 const { Physics } = require('../physics')
 const { Pathfinder } = require('../pathfinder')
 const { Navigator } = require('../navigator')
+const { Actions } = require('../actions')
+const { Collector } = require('../collector')
 
 /**
  * Minecraft Java client protocol, built from scratch.
@@ -88,6 +90,8 @@ class MinecraftClient extends EventEmitter {
     this.physics = new Physics({ world: this.world })
     this.pathfinder = new Pathfinder({ world: this.world })
     this.navigator = new Navigator({ client: this, logger: this.logger })
+    this.actions = new Actions({ client: this, logger: this.logger })
+    this.collector = new Collector({ client: this, logger: this.logger })
     this.movementTimer = null
     this.lastSprint = false
     this.lastSneak = false
@@ -1052,6 +1056,7 @@ class MinecraftClient extends EventEmitter {
       experience: this.experience,
       abilities: this.abilities,
       navigator: this.navigator.status(),
+      collector: this.collector.status(),
       onGround: this.physics.onGround,
       inventory: this.inventory.summary(),
       world: this.world.summary(this.position)

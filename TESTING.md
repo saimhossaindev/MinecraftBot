@@ -68,3 +68,11 @@ is called done.
   (57 nodes visited), and followed a wandering cow. No kicks or
   rubber-banding. One bug found/fixed: physics position was not synced
   from the server teleport packet, so the first path planned from 0,0,0.
+
+- **Phase 5 in-game verification (2026-12-14)**: same local 1.21.1 server.
+  Collected 4 oak logs from a placed trunk (inventory verified), mined 3
+  stone into 3 cobblestone with a stone pickaxe, placed a cobblestone block
+  (world confirmed), hunted a cow for 3 beef + 1 leather, ate bread with
+  food 15 -> 20 (bread consumed). Bugs found/fixed: missing packed-position
+  builder, wrong-tool break time for wood, drop pickup pathing to floating
+  drop height.

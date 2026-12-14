@@ -58,6 +58,13 @@ const DASHBOARD_HTML = `<!doctype html>
       <button id="btnFollow">Follow owner</button>
       <button id="btnStopMoving">Stop moving</button>
     </div>
+    <div class="buttons">
+      <button id="btnCollectWood">Collect wood</button>
+      <button id="btnMineStone">Mine stone</button>
+      <button id="btnGatherFood">Gather food</button>
+      <button id="btnEat">Eat</button>
+      <button id="btnRunPlan">Run plan</button>
+    </div>
     <input id="chat" placeholder="Chat message for the bot to send in game" style="margin-top:10px">
     <div class="buttons"><button id="btnChat">Send chat</button></div>
     <p class="sub" id="controlResult"></p>
@@ -158,6 +165,11 @@ el('btnGoto').onclick = function () {
 }
 el('btnFollow').onclick = function () { control('follow-owner') }
 el('btnStopMoving').onclick = function () { control('stop-moving') }
+el('btnCollectWood').onclick = function () { control('collect-wood') }
+el('btnMineStone').onclick = function () { control('mine-stone') }
+el('btnGatherFood').onclick = function () { control('gather-food') }
+el('btnEat').onclick = function () { control('eat') }
+el('btnRunPlan').onclick = function () { control('run-plan') }
 el('btnCheckUpdate').onclick = function () { control('check-update') }
 el('btnStop').onclick = function () { if (confirm('Emergency stop the bot?')) control('emergency-stop') }
 el('btnClearStop').onclick = function () { control('clear-emergency-stop') }
