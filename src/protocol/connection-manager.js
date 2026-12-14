@@ -68,7 +68,8 @@ class ConnectionManager extends EventEmitter {
       auth,
       getAccessToken: this.getAccessToken,
       logger: this.logger,
-      viewDistance: this.config.bot.viewDistance || 8
+      viewDistance: this.config.bot.viewDistance || 8,
+      config: this.config
     })
     this.client = client
 

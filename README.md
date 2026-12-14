@@ -2,7 +2,7 @@
 
 An autonomous Minecraft AI player being built **from scratch in pure Node.js** — no Mineflayer, no runtime dependencies at all. The Minecraft protocol, planner, memory, dashboard and auto-updater in this project are our own code.
 
-> **Honest status: Phase 7 of 13.** The bot logs in with our own protocol code, understands the world/inventory, moves, collects, crafts/smelts, and now **mines autonomously**: ore scanning with vein grouping and value ranking, whole-vein mining with reveal checks, staircase descent, strip mining with side-ore collection, torch placement, lava/falling-block/low-health safety stops, and return-to-base — verified in game on a local vanilla 1.21.1 server (4-block iron vein mined for 4 raw iron, diamond next to lava correctly refused, staircase dug to y=-63 with torches, 6-block strip mine collected side coal, walked back home). It is Railway-ready — see `RAILWAY.md`. Combat/survival is Phase 8 — see `DEVELOPMENT_PLAN.md`.
+> **Honest status: Phase 8 of 13.** The bot logs in with our own protocol code, understands the world/inventory, moves, collects, crafts/smelts, mines, and now **fights and survives**: threat assessment (fight vs flee by danger/health/weapon/armor), kiting combat on weapon cooldown, guard mode that auto-defends, fleeing with eating after escape, and emergency shelter boxing — verified in game on a local vanilla 1.21.1 server (zombie and skeleton killed at full health, guard mode killed an approaching zombie, creeper correctly fled, 10-block shelter with roof). Railway-ready with 46 env variables incl. OpenRouter — see `RAILWAY.md`. Exploration/navigation is Phase 9 — see `DEVELOPMENT_PLAN.md`.
 
 ## Quick start (Windows)
 

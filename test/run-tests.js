@@ -759,6 +759,29 @@ async function main () {
     assert.ok(!JSON.stringify(advisor.status()).includes('sk-or-test'))
   })
 
+  await test('Combat assess: fight zombie, flee creeper/low health/no weapon', () => {
+    const { Combat } = require('../src/combat')
+    const client = {
+      health: 20,
+      physics: { position: { x: 0, y: 0, z: 0 }, controls: {} },
+      inventory: {
+        slots: [{ name: 'iron_sword' }],
+        equipment: () => ({ helmet: { name: 'iron_helmet' } })
+      },
+      world: { nearestEntities: () => [] }
+    }
+    const combat = new Combat({ client, config: { survival: { retreatHealth: 8 } } })
+    assert.strictEqual(combat.assess([{ name: 'zombie', distance: 5 }]).action, 'fight')
+    assert.strictEqual(combat.assess([{ name: 'creeper', distance: 3 }]).action, 'flee')
+    assert.strictEqual(combat.assess([{ name: 'warden', distance: 20 }]).action, 'flee')
+    client.health = 6
+    assert.strictEqual(combat.assess([{ name: 'zombie', distance: 5 }]).action, 'flee')
+    client.health = 20
+    client.inventory.slots = []
+    assert.strictEqual(combat.assess([{ name: 'zombie', distance: 5 }]).action, 'flee')
+    assert.strictEqual(combat.assess([]).action, 'none')
+  })
+
   console.log(`\n${passed} tests passed${process.exitCode ? ' (with failures above)' : ''}`)
 }
 

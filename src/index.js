@@ -140,6 +140,10 @@ function createBot ({ configPath, dataDir } = {}) {
     await client.actions.eat().catch(() => null)
     return { torches: client.inventory.countOf('torch'), food: client.food }
   })
+  scheduler.register('escape', async () => requireInGame().combat.flee())
+  scheduler.register('defend', async () => requireInGame().combat.defend())
+  scheduler.register('fight', async () => requireInGame().combat.fight())
+  scheduler.register('shelter', async () => requireInGame().combat.shelter())
   scheduler.register('connect', async () => connection.connectBot())
   scheduler.register('observe_world', async () => {
     const client = requireInGame()
@@ -260,6 +264,31 @@ function createBot ({ configPath, dataDir } = {}) {
         connection.client.miner.returnHome()
           .then(() => reply('Back home.'))
           .catch(error => reply(`Return failed: ${error.message}`))
+      } else if (lower === 'fight' || lower === 'attack') {
+        reply('Fighting hostiles.')
+        connection.client.combat.fight()
+          .then(result => reply(`Combat ${result.result}: ${result.hits} hits, ${result.kills} kills.`))
+          .catch(error => reply(`Fight failed: ${error.message}`))
+      } else if (lower === 'flee' || lower === 'run' || lower === 'retreat') {
+        reply('Fleeing!')
+        connection.client.combat.flee()
+          .then(result => reply(`Escaped. ${result.threats} hostiles still near.`))
+          .catch(error => reply(`Flee failed: ${error.message}`))
+      } else if (lower === 'defend') {
+        connection.client.combat.defend()
+          .then(result => reply(`Defend: ${result.action} (${result.reason}).`))
+          .catch(error => reply(`Defend failed: ${error.message}`))
+      } else if (lower === 'guard' || lower === 'guard on') {
+        connection.client.combat.setGuard(true)
+        reply('Guard mode ON. I will fight or flee from hostiles automatically.')
+      } else if (lower === 'guard off') {
+        connection.client.combat.setGuard(false)
+        reply('Guard mode OFF.')
+      } else if (lower === 'shelter' || lower === 'hide') {
+        reply('Building emergency shelter.')
+        connection.client.combat.shelter()
+          .then(result => reply(`Sheltered (${result.blocksPlaced} blocks).`))
+          .catch(error => reply(`Shelter failed: ${error.message}`))
       } else if (lower === 'ai' || lower === 'ai plan' || lower === 'advice') {
         reply('Asking AI advisor...')
         ai.advise({ situation: observe(snapshot), currentPlan, objective: memory.data.objective })
@@ -270,7 +299,7 @@ function createBot ({ configPath, dataDir } = {}) {
           .then(name => reply(name ? `Ate ${name}.` : 'No food in my inventory.'))
           .catch(error => reply(`Eat failed: ${error.message}`))
       } else if (lower === 'help') {
-        reply('Commands: come, follow, stop, goto x y z, collect wood, mine stone, get food, craft <item> [n], smelt <item> [n], upgrade, eat, pos, health, inventory')
+        reply('Commands: come, follow, stop, goto x y z, collect wood, mine <resource>, staircase <y>, strip mine, craft <item>, upgrade, fight, flee, defend, guard on/off, shelter, eat, ai, pos, health, inventory')
       }
     } catch (error) {
       reply(`Error: ${error.message}`)
@@ -390,6 +419,16 @@ function createBot ({ configPath, dataDir } = {}) {
           .catch(error => logger.warn('miner', `Mine ${resource} failed: ${error.message}`))
         return { mining: resource }
       }
+      case 'fight':
+        return requireInGame().combat.fight()
+      case 'flee':
+        return requireInGame().combat.flee()
+      case 'defend':
+        return requireInGame().combat.defend()
+      case 'guard':
+        return { guard: requireInGame().combat.setGuard(value !== 'off' && value !== false) }
+      case 'shelter':
+        return requireInGame().combat.shelter()
       case 'scan-ores':
         return { veins: requireInGame().miner.scanOres().slice(0, 10)
           .map(v => ({ ore: v.ore, blocks: v.blocks.length, value: v.value })) }

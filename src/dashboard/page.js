@@ -75,6 +75,10 @@ const DASHBOARD_HTML = `<!doctype html>
       <button id="btnMine">Mine</button>
       <button id="btnScanOres">Scan ores</button>
       <button id="btnAiAdvise">Ask AI</button>
+      <button id="btnFight">Fight</button>
+      <button id="btnFlee">Flee</button>
+      <button id="btnGuard">Guard on/off</button>
+      <button id="btnShelter">Shelter</button>
     </div>
     <input id="chat" placeholder="Chat message for the bot to send in game" style="margin-top:10px">
     <div class="buttons"><button id="btnChat">Send chat</button></div>
@@ -190,6 +194,11 @@ el('btnCraft').onclick = function () { control('craft', el('craftItem').value) }
 el('btnMine').onclick = function () { control('mine-resource', el('mineResource').value || 'iron') }
 el('btnScanOres').onclick = function () { control('scan-ores') }
 el('btnAiAdvise').onclick = function () { control('ai-advise') }
+el('btnFight').onclick = function () { control('fight') }
+el('btnFlee').onclick = function () { control('flee') }
+var guardOn = false
+el('btnGuard').onclick = function () { guardOn = !guardOn; control('guard', guardOn ? 'on' : 'off') }
+el('btnShelter').onclick = function () { control('shelter') }
 el('btnCheckUpdate').onclick = function () { control('check-update') }
 el('btnStop').onclick = function () { if (confirm('Emergency stop the bot?')) control('emergency-stop') }
 el('btnClearStop').onclick = function () { control('clear-emergency-stop') }

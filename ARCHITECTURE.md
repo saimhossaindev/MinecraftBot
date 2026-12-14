@@ -31,6 +31,8 @@ job and a small interface; `src/index.js` wires them together.
 | Collector | `src/collector.js` | Wood/stone/food jobs with inventory verification |
 | Crafter | `src/crafter.js`, `src/recipes.js` | Recursive crafting, station use, smelting, armor, equipment progression |
 | Miner | `src/miner.js` | Ore veins, staircase/strip mining, torches, lava safety, return home |
+| Combat | `src/combat.js` | Threat assessment, fight/flee, guard mode, shelter |
+| AI advisor | `src/ai.js` | Optional OpenRouter/OpenAI-compatible advisory planner |
 | ZIP | `src/zip.js` | From-scratch ZIP reader (store/deflate, CRC32) |
 | Updater | `src/updater.js` | Manifest check, SHA-256 verify, backup, apply, self-test, rollback, auto-apply gate |
 | Dashboard | `src/dashboard/server.js`, `page.js` | Localhost HTTP API + SSE live state + owner controls |

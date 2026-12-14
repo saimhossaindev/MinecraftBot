@@ -1,7 +1,7 @@
 {
-  "version": "0.7.1",
-  "url": "https://github.com/saimhossaindev/MinecraftBot/releases/download/v0.7.1/kit-minecraft-ai-v0.7.1.zip",
-  "sha256": "7fae21353412acb5f50fcec96b8669f5998ecd040f2b65a035656ec5606321a6",
-  "notes": "Railway Variables: 46 env vars incl. OpenRouter AI advisor (OPENROUTER_API_KEY/MODEL), masked startup summary, config warnings.",
+  "version": "0.8.0",
+  "url": "https://github.com/saimhossaindev/MinecraftBot/releases/download/v0.8.0/kit-minecraft-ai-v0.8.0.zip",
+  "sha256": "82da50800b9c673118b7f03ad843842aee11bb4ef53070673cfbde1b228252a1",
+  "notes": "Phase 8: survival + combat. Threat assessment, fight/flee, guard mode, shelter.",
   "channel": "stable"
 }

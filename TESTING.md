@@ -94,3 +94,11 @@ is called done.
   collected 4 side coal ore; return-home walked back to the start point.
   Bugs found/fixed: pathfinder goal-radius rounding made 1-step goals
   loop, drop pickup now probes reachability before chasing side pockets.
+
+- **Phase 8 in-game verification (2026-12-14)**: local 1.21.1 server on easy.
+  Zombie and skeleton killed in 4 iron-sword hits each at full health;
+  guard mode detected an approaching zombie, fought and killed it;
+  creeper at close range correctly assessed as flee and escaped;
+  emergency shelter placed 10 cobblestone (walls + roof). Night test with
+  many natural spawns taught: re-assess before chaining fights, armor score
+  counts armor only, guard checks spawned state. 27 tests pass.

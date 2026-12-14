@@ -13,8 +13,8 @@ behaviour must be tested on a controlled local server before it is claimed.
 | 5 | Resource collection: wood/stone/food gathering, block breaking/placing, drops | **Done (v0.5.0)** — verified in game (logs, cobblestone, placement, hunt, eat) |
 | 6 | Crafting & equipment: recipes, crafting table/furnace use, tool progression | **Done (v0.6.0)** — verified in game (logs→wooden pickaxe→stone set→smelted iron→iron pickaxe/helmet worn) |
 | 7 | Autonomous mining: ore detection, tool choice, torches, lava safety, return to base | **Done (v0.7.0)** — verified in game (iron vein, lava refusal, staircase, strip mine, return home) |
-| 8 | Survival & combat: eating, shelter, threat response, weapon/shield, retreat | Next |
-| 9 | AI strategic planning: optional OpenRouter adapter suggesting objectives inside deterministic guardrails | Planned |
+| 8 | Survival & combat: eating, shelter, threat response, weapon/shield, retreat | **Done (v0.8.0)** — verified in game (zombie/skeleton kills, guard mode, creeper flee, shelter) |
+| 9 | AI strategic planning: optional OpenRouter adapter suggesting objectives inside deterministic guardrails | Next |
 | 10 | Memory upgrade: SQLite, explored-area map, route/danger memory, strategy learning reports | Planned |
 | 11 | Building & base: shelter/base blueprints, chests, farms, lighting, defenses | Planned |
 | 12 | Dashboard completion: inventory/equipment detail, world map view, manual movement, config editor | Planned |
