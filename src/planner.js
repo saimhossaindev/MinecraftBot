@@ -57,8 +57,11 @@ function plan (situation, memory = null, config = {}) {
     tasks = [task('escape', 'Keep distance from hostile mobs', ['move_away_from_threats', 'find_lit_area'],
       { timeoutSeconds: 180 })]
     why.push(`Threat level ${situation.threatLevel} with no sword: fighting is a bad trade.`)
-  } else if ((situation.food != null && situation.food <= lowFood) ||
-    (situation.inventoryKnown && situation.foodCount === 0)) {
+  } else if ((situation.food != null && situation.food <= Math.max(lowFood, 10)) ||
+    (situation.inventoryKnown && situation.foodCount === 0 &&
+      situation.food != null && situation.food < 16 &&
+      (situation.hasWoodenPickaxe || situation.hasStonePickaxe ||
+       situation.hasIronPickaxe || situation.hasDiamondPickaxe))) {
     objective = 'Obtain and eat food'
     tasks = [
       task('gather_food', 'Find a safe food source', ['scan_for_animals_and_crops', 'collect_food'],

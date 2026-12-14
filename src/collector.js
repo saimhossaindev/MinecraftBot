@@ -113,7 +113,7 @@ class Collector {
           if (ok) {
             broken += 1
             progressed = true
-            await sleep(300)
+            await sleep(120)
             await client.actions.collectDrops({ radius: 6, timeoutMs: 6000 })
             break
           }
@@ -221,7 +221,7 @@ class Collector {
             current.position.z - client.physics.position.z)
           if (distance > 2.8) {
             client.followEntity(animal.id)
-            await sleep(400)
+            await sleep(200)
           } else {
             client.stopMoving('attacking')
             if (Date.now() - lastAttackAt >= 600) {
@@ -235,7 +235,7 @@ class Collector {
           }
         }
         client.stopMoving('hunt done')
-        await sleep(500)
+        await sleep(250)
         await client.actions.collectDrops({ radius: 8, timeoutMs: 8000 })
       }
       const collected = this.inventoryCount(meatNames) - startCount

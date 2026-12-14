@@ -49,7 +49,7 @@
   },
   "autonomy": {
     "enabled": false,
-    "intervalSeconds": 30,
+    "intervalSeconds": 5,
     "maxTasksPerRun": 5
   }
 }

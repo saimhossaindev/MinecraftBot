@@ -30,7 +30,7 @@ const DEFAULTS = {
     decisionIntervalSeconds: 20,
     timeoutSeconds: 30
   },
-  autonomy: { enabled: false, intervalSeconds: 30, maxTasksPerRun: 5 },
+  autonomy: { enabled: false, intervalSeconds: 5, maxTasksPerRun: 5 },
   dashboard: { enabled: true, host: '127.0.0.1', port: 8787, token: '' },
   update: { enabled: true, autoApply: true, checkIntervalHours: 6, manifestUrl: '', channel: 'stable', keepBackups: 3 },
   logging: { level: 'info' },
@@ -80,7 +80,7 @@ const ENV_VARS = [
   { name: 'AVOID_NIGHT_TRAVEL', path: ['survival', 'avoidNightTravel'], type: 'boolean', example: 'true', help: 'Prefer shelter at night' },
   // Autonomy (future phases use these; safe to set now)
   { name: 'AUTONOMY_ENABLED', path: ['autonomy', 'enabled'], type: 'boolean', example: 'false', help: 'Let the bot run planner tasks by itself' },
-  { name: 'AUTONOMY_INTERVAL_SECONDS', path: ['autonomy', 'intervalSeconds'], type: 'number', example: '30', help: 'Autonomy loop interval' },
+  { name: 'AUTONOMY_INTERVAL_SECONDS', path: ['autonomy', 'intervalSeconds'], type: 'number', example: '5', help: 'Autonomy loop interval (seconds between cycles)' },
   { name: 'AUTONOMY_MAX_TASKS', path: ['autonomy', 'maxTasksPerRun'], type: 'number', example: '5', help: 'Max autonomous tasks per run' },
   // Auto-update
   { name: 'UPDATE_ENABLED', path: ['update', 'enabled'], type: 'boolean', example: 'true', help: 'Check for bot updates' },

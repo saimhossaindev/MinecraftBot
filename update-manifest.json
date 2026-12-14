@@ -1,7 +1,7 @@
 {
-  "version": "1.3.1",
-  "url": "https://github.com/saimhossaindev/MinecraftBot/releases/download/v1.3.1/kit-minecraft-ai-v1.3.1.zip",
-  "sha256": "555c93562c95232bc9f05ab581da6e0d57f364a97d1d65b63b5ccf09ebdb8054",
-  "notes": "v1.3.1: AI asked every autonomy cycle, dashboard AI requests/error/advice, planner log dedupe.",
+  "version": "1.4.0",
+  "url": "https://github.com/saimhossaindev/MinecraftBot/releases/download/v1.4.0/kit-minecraft-ai-v1.4.0.zip",
+  "sha256": "702351b5844899ef9bdf080d389b723c4c0c6dce61be462d8380cbc7302de88d",
+  "notes": "v1.4.0: faster - 5s autonomy cycles, sprint sooner, human start order (wood first), parallel AI advice.",
   "channel": "stable"
 }

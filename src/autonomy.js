@@ -105,31 +105,39 @@ class Autonomy {
 
     let tasks = currentPlan.tasks.slice(0, this.config.maxTasksPerRun || 5)
 
-    // Optional AI advice: only outside survival emergencies, only real tasks.
-    if (this.ai?.enabled) {
-      try {
-        const advice = await this.ai.advise({
-          situation,
-          currentPlan,
-          objective: this.memory?.data?.objective || ''
-        })
-        const mayExecute = !SURVIVAL_OBJECTIVES.test(currentPlan.objective) || this.stuckCount >= 1
-        if (mayExecute && advice.task && advice.task !== 'none' &&
-          this.scheduler.handlers.has(advice.task) &&
-          !tasks.some(t => t.type === advice.task)) {
-          this.logger?.info('autonomy',
-            `AI ${this.stuckCount >= 1 ? 'unstick ' : ''}suggests ${advice.task}: ${advice.suggestion} — adding after plan tasks`)
-          tasks = [...tasks, {
-            type: advice.task,
-            title: `AI suggestion: ${advice.suggestion}`,
-            actions: [],
-            timeoutSeconds: 600,
-            recovery: 'Re-observe and replan'
-          }]
-        }
-      } catch (error) {
-        this.logger?.warn('autonomy', `AI advice unavailable: ${error.message}`)
+    // AI advice runs in parallel so a slow free model never slows the bot.
+    // Advice from the previous cycle is applied now; this cycle's request
+    // will be ready for the next cycle (5s later).
+    if (this.pendingAdvice) {
+      const advice = this.pendingAdvice
+      this.pendingAdvice = null
+      const mayExecute = !SURVIVAL_OBJECTIVES.test(currentPlan.objective) || this.stuckCount >= 1
+      if (mayExecute && advice.task && advice.task !== 'none' &&
+        this.scheduler.handlers.has(advice.task) &&
+        !tasks.some(t => t.type === advice.task)) {
+        this.logger?.info('autonomy',
+          `AI ${this.stuckCount >= 1 ? 'unstick ' : ''}suggests ${advice.task}: ${advice.suggestion} — adding after plan tasks`)
+        tasks = [...tasks, {
+          type: advice.task,
+          title: `AI suggestion: ${advice.suggestion}`,
+          actions: [],
+          timeoutSeconds: 600,
+          recovery: 'Re-observe and replan'
+        }]
+      } else if (advice.task && advice.task !== 'none') {
+        this.logger?.info('autonomy',
+          `AI suggests ${advice.task} (${advice.suggestion}); survival plan runs first`)
       }
+    }
+    if (this.ai?.enabled && !this.aiInFlight) {
+      this.aiInFlight = true
+      this.ai.advise({
+        situation,
+        currentPlan,
+        objective: this.memory?.data?.objective || ''
+      }).then(advice => { this.pendingAdvice = advice })
+        .catch(error => this.logger?.warn('autonomy', `AI advice unavailable: ${error.message}`))
+        .finally(() => { this.aiInFlight = false })
     }
 
     this.scheduler.enqueue(tasks)

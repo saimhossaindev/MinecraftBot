@@ -822,8 +822,11 @@ async function main () {
       getClient: () => ({ state: 'play', spawned: true, combat: { guardEnabled: true, setGuard() {} } }),
       memory: { data: { objective: 'Survive' } }
     })
+    // AI advice is parallel: requested cycle 1, applied cycle 2.
+    await autonomy.cycle()
+    await new Promise(r => setTimeout(r, 20))
     const result = await autonomy.cycle()
-    assert.deepStrictEqual(ran, ['wood', 'iron'])
+    assert.deepStrictEqual(ran, ['wood', 'wood', 'iron'])
     assert.strictEqual(result.results.length, 2)
   })
 

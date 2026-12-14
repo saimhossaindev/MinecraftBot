@@ -246,7 +246,7 @@ class Navigator extends EventEmitter {
     physics.controls.left = false
     physics.controls.right = false
     physics.controls.sneak = false
-    physics.controls.sprint = this.sprint && distanceToGoal > 4 &&
+    physics.controls.sprint = this.sprint && distanceToGoal > 2 &&
       (this.client.food == null || this.client.food > 6)
     // Jump when the waypoint is a block higher and we are close to it,
     // or when blocked against a block while moving.
