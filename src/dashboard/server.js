@@ -29,20 +29,20 @@ function createDashboard ({ host = '127.0.0.1', port = 8787, token = '', getStat
       sendJson(res, 200, { ok: true })
       return
     }
-    // When a dashboard token is set (required on public hosts like Railway),
-    // every other route needs it: ?token=... or x-dashboard-token header.
+    // The page itself is public so it can show a token login form; it
+    // contains no data. Every API route needs the token when one is set:
+    // ?token=... or x-dashboard-token header.
+    if (req.method === 'GET' && url.pathname === '/') {
+      res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Content-Length': Buffer.byteLength(DASHBOARD_HTML) })
+      res.end(DASHBOARD_HTML)
+      return
+    }
     if (token) {
       const supplied = url.searchParams.get('token') || req.headers['x-dashboard-token']
       if (supplied !== token) {
         sendJson(res, 401, { ok: false, error: 'Dashboard token required' })
         return
       }
-    }
-
-    if (req.method === 'GET' && url.pathname === '/') {
-      res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Content-Length': Buffer.byteLength(DASHBOARD_HTML) })
-      res.end(DASHBOARD_HTML)
-      return
     }
     if (req.method === 'GET' && url.pathname === '/api/status') {
       sendJson(res, 200, getState())

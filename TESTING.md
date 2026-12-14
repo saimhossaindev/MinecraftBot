@@ -115,3 +115,5 @@ is called done.
 - **OpenRouter variables simplified (2026-12-14)**: one API only —
   `OPENROUTER_API_KEY` enables the AI, model defaults to `openrouter/free`;
   generic AI_* variables removed from docs (42 variables total).
+
+- v1.1.0: protocol 763 (Minecraft 1.20.1) verified on a local vanilla 1.20.1 server: login, 109 chunks, exact flat layers (bedrock/dirt/grass), inventory, chat, goto, craft wooden pickaxe, place + dig oak log. Dashboard token login form verified (page public, API 401 without/wrong token, 200 with token). 30 unit tests pass.

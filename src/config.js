@@ -49,7 +49,7 @@ const ENV_VARS = [
   { name: 'MC_PORT', path: ['server', 'port'], type: 'number', example: '25565', help: 'Minecraft server port' },
   { name: 'MC_USERNAME', path: ['bot', 'username'], type: 'string', example: 'KitBot', help: 'Bot in-game username' },
   { name: 'MC_OWNER', path: ['bot', 'owner'], type: 'string', example: 'YourMinecraftName', help: 'Owner username allowed to command the bot in chat' },
-  { name: 'MC_PROTOCOL', path: ['server', 'protocolVersion'], type: 'number', example: '767', help: 'Protocol version: 767=1.21.1, 774=1.21.11, 775=26.1' },
+  { name: 'MC_PROTOCOL', path: ['server', 'protocolVersion'], type: 'number', example: '767', help: 'Protocol: 0=auto-detect (recommended), 763=1.20.1, 767=1.21.1, 774=1.21.11, 775=26.1' },
   { name: 'MC_AUTH', path: ['server', 'auth'], type: 'string', example: 'offline', help: 'offline (cracked servers) or microsoft (online-mode, future)' },
   { name: 'MC_OBJECTIVE', path: ['bot', 'objective'], type: 'string', example: 'Start a survival adventure', help: 'High-level objective for the planner' },
   { name: 'MC_VIEW_DISTANCE', path: ['bot', 'viewDistance'], type: 'number', example: '8', help: 'Chunks the bot asks the server to send' },
@@ -175,8 +175,8 @@ function validateConfig (config) {
   if (!config.bot.owner || config.bot.owner === 'YOUR_MINECRAFT_USERNAME') {
     warnings.push('MC_OWNER is not set: nobody can command the bot in game chat')
   }
-  if (![767, 774, 775].includes(Number(config.server.protocolVersion))) {
-    warnings.push(`MC_PROTOCOL ${config.server.protocolVersion} is untested (767=1.21.1, 774=1.21.11, 775=26.1)`)
+  if (![0, 763, 767, 774, 775].includes(Number(config.server.protocolVersion))) {
+    warnings.push(`MC_PROTOCOL ${config.server.protocolVersion} is untested (0=auto, 763=1.20.1, 767=1.21.1, 774=1.21.11, 775=26.1)`)
   }
   if (!['offline', 'microsoft'].includes(config.server.auth)) {
     warnings.push(`MC_AUTH "${config.server.auth}" should be offline or microsoft`)
@@ -222,7 +222,7 @@ function loadConfig (configPath = path.join(ROOT, 'config.json')) {
   applyEnvOverrides(config)
   if (!config.server.host) throw new Error('config: server.host is required (set MC_HOST)')
   config.server.port = Number(config.server.port) || 25565
-  config.server.protocolVersion = Number(config.server.protocolVersion) || 767
+  config.server.protocolVersion = Number(config.server.protocolVersion) || 0
   config.dashboard.port = Number(config.dashboard.port) || 8787
   config.warnings = validateConfig(config)
   return config

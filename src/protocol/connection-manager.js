@@ -2,6 +2,7 @@
 const { EventEmitter } = require('events')
 const { pingServer, describeMotd } = require('./status-ping')
 const { MinecraftClient } = require('./client')
+const { VERSIONS } = require('./versions')
 
 /**
  * Connection manager: server profiles, status checks, bot login/logout and
@@ -55,7 +56,33 @@ class ConnectionManager extends EventEmitter {
     if (this.safety && !this.safety.canAct()) {
       throw new Error(`Cannot connect while safety state is ${this.safety.state}: ${this.safety.reason || ''}`)
     }
-    const { host, port, protocolVersion, auth } = this.config.server
+    const { host, port, auth } = this.config.server
+    let protocolVersion = Number(this.config.server.protocolVersion) || 0
+    // Auto-detect: ping first and use the server's own protocol when we
+    // support it. This fixes "unsupported Minecraft version" kicks when
+    // MC_PROTOCOL is left on the wrong version.
+    try {
+      const status = await pingServer({ host, port, protocolVersion: protocolVersion || 767 })
+      this.lastStatus = status
+      const serverProtocol = status.version?.protocol
+      if (serverProtocol && VERSIONS[serverProtocol] && serverProtocol !== protocolVersion) {
+        this.logger.info('connection',
+          `Server is ${status.version.name} (protocol ${serverProtocol}); using that protocol instead of ${protocolVersion || 'auto'}`)
+        protocolVersion = serverProtocol
+        this.config.server.protocolVersion = serverProtocol
+      } else if (!protocolVersion) {
+        protocolVersion = 767
+      }
+      if (serverProtocol && !VERSIONS[serverProtocol]) {
+        this.logger.warn('connection',
+          `Server protocol ${serverProtocol} (${status.version.name}) is not supported yet; ` +
+          `trying ${protocolVersion} anyway (works if the server has ViaVersion)`)
+        if (!protocolVersion) protocolVersion = 767
+      }
+    } catch (error) {
+      this.logger.warn('connection', `Pre-connect ping failed (${error.message}); trying login anyway`)
+      if (!protocolVersion) protocolVersion = 767
+    }
     this.state = 'connecting'
     this.emit('change', this.status())
 

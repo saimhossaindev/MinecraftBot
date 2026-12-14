@@ -7,6 +7,39 @@
  * version — never guess IDs.
  */
 const VERSIONS = {
+  763: {
+    minecraft: '1.20.1',
+    settingsParticleStatus: false,
+    positionFormat: 'old',
+    movementFlags: 'bool',
+    chatChecksum: false,
+    hasConfigurationState: false, // added in 1.20.2
+    oldSlotFormat: true, // pre data-components
+    jsonChat: true, // chat components are JSON strings, not NBT
+    play: {
+      client: {
+        login: 0x28, keepAlive: 0x23, kickDisconnect: 0x1a, position: 0x3c,
+        health: 0x57, time: 0x5e, gameStateChange: 0x1f, systemChat: 0x64,
+        playerChat: 0x35, profilelessChat: 0x1b, ping: 0x32, abilities: 0x34,
+        heldItemSlot: 0x4d, respawn: 0x41, mapChunk: 0x24,
+        customPayload: 0x17, difficulty: 0x0c,
+        spawnPosition: 0x50, experience: 0x56,
+        windowItems: 0x12, setSlot: 0x14, spawnEntity: 0x01, namedEntitySpawn: 0x03,
+        entityDestroy: 0x3e,
+        entityTeleport: 0x68, relEntityMove: 0x2b, entityMoveLook: 0x2c, entityLook: 0x2d,
+        entityEquipment: 0x55, playerInfo: 0x3a, playerRemove: 0x39, blockChange: 0x0a,
+        multiBlockChange: 0x43, unloadChunk: 0x1e, openWindow: 0x30, closeWindow: 0x11,
+        collect: 0x67, tileEntityData: 0x08, updateViewPosition: 0x4e,
+        entityVelocity: 0x54, entityStatus: 0x1c, entityHeadRotation: 0x42
+      },
+      server: {
+        teleportConfirm: 0x00, chatCommand: 0x04, chatMessage: 0x05,
+        clientCommand: 0x07, settings: 0x08,
+        customPayload: 0x0d, keepAlive: 0x12, position: 0x14,
+        positionLook: 0x15, look: 0x16, ground: 0x17, entityAction: 0x1e, pong: 0x20, heldItemSlot: 0x28, armAnimation: 0x2f, blockDig: 0x1d, blockPlace: 0x31, useItem: 0x32, windowClick: 0x0b, useEntity: 0x10, closeWindow: 0x0c
+      }
+    }
+  },
   767: {
     minecraft: '1.21.1',
     settingsParticleStatus: false,

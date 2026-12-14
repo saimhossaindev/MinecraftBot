@@ -827,6 +827,22 @@ async function main () {
     assert.strictEqual(result.results.length, 2)
   })
 
+  await test('Protocol 763 (1.20.1): registry + old slot format', async () => {
+    const { loadRegistry } = require('../src/registry')
+    const registry = loadRegistry(763)
+    assert.strictEqual(registry.blockName(9), 'grass_block')
+    assert.strictEqual(registry.blockName(79), 'bedrock')
+    const { readSlot } = require('../src/inventory')
+    const { PacketReader2, build } = require('../src/protocol/reader')
+    // present=true, itemId=1 (stone), count=5, no NBT
+    const payload = Buffer.concat([build.bool(true), build.varint(1), build.i8(5), Buffer.from([0])])
+    const item = readSlot(new PacketReader2(payload), payload, registry, 763)
+    assert.strictEqual(item.name, 'stone')
+    assert.strictEqual(item.count, 5)
+    const empty = Buffer.from([0])
+    assert.strictEqual(readSlot(new PacketReader2(empty), empty, registry, 763), null)
+  })
+
   console.log(`\n${passed} tests passed${process.exitCode ? ' (with failures above)' : ''}`)
 }
 

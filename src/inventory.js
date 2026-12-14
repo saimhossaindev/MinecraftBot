@@ -323,7 +323,32 @@ function skipFireworkExplosion (reader) {
 }
 
 /** Read one Slot. Returns null for empty. */
-function readSlot (reader, payload, registry = null) {
+function readSlot (reader, payload, registry = null, protocolVersion = 767) {
+  if (protocolVersion < 766) {
+    // Pre-1.20.5 slot: present bool, itemId VarInt, count i8, optional NBT.
+    if (!reader.bool()) return null
+    const itemId = reader.varint()
+    const count = reader.i8()
+    let nbt = null
+    if (reader.remaining() > 0) {
+      const peek = payload[reader.offset]
+      if (peek !== 0) {
+        const parsed = readNbt(payload, reader.offset)
+        nbt = parsed.value
+        reader.offset += parsed.bytesRead
+      } else {
+        reader.offset += 1 // TAG_End = no NBT
+      }
+    }
+    const name = registry ? registry.itemName(itemId) : null
+    const damage = nbt?.Damage ?? 0
+    const maxDamage = (name && registry?.itemInfo?.[name]?.maxDamage) ?? null
+    return {
+      itemId, name, count, damage, maxDamage,
+      durabilityLeft: maxDamage != null ? maxDamage - damage : null,
+      customName: null, enchantments: [], components: [], removedComponents: [], nbt
+    }
+  }
   const count = reader.varint()
   if (count <= 0) return null
   const itemId = reader.varint()

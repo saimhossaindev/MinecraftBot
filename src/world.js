@@ -122,11 +122,11 @@ class World {
    * (verified against a real server); newer versions removed it. The client
    * passes the right format for its protocol version.
    */
-  loadChunkPacket (payload, { hasLengthPrefix = false } = {}) {
+  loadChunkPacket (payload, { hasLengthPrefix = false, namedNbt = false } = {}) {
     const reader = new PacketReader2(payload)
     const chunkX = reader.i32()
     const chunkZ = reader.i32()
-    const heightmaps = readNbt(payload, reader.offset)
+    const heightmaps = readNbt(payload, reader.offset, { namedRoot: namedNbt })
     reader.offset += heightmaps.bytesRead
     const dataLength = reader.varint()
     const dataEnd = reader.offset + dataLength
@@ -141,8 +141,13 @@ class World {
       sections.push({ blockCount, blocks, biomes })
     }
     if (reader.offset !== dataEnd) {
-      this.logger?.warn('world',
-        `Chunk ${chunkX},${chunkZ} data length mismatch: parsed ${reader.offset}, expected ${dataEnd}`)
+      // Some servers pad the chunk data buffer with trailing zero bytes;
+      // only warn when the leftover is not just padding.
+      const leftover = payload.subarray(Math.min(reader.offset, dataEnd), dataEnd)
+      if (reader.offset > dataEnd || leftover.some(b => b !== 0)) {
+        this.logger?.warn('world',
+          `Chunk ${chunkX},${chunkZ} data length mismatch: parsed ${reader.offset}, expected ${dataEnd}`)
+      }
       reader.offset = dataEnd
     }
 
@@ -152,7 +157,7 @@ class World {
       const packedXZ = reader.u8()
       const y = reader.i16()
       const type = reader.varint()
-      const nbt = readNbt(payload, reader.offset)
+      const nbt = readNbt(payload, reader.offset, { namedRoot: namedNbt })
       reader.offset += nbt.bytesRead
       blockEntities.push({
         x: chunkX * 16 + (packedXZ >> 4),

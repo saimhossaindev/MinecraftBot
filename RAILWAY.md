@@ -14,7 +14,7 @@ from this GitHub repo and redeploys on every push to `main`.
    | `MC_PORT` | `25565` (your server port) |
    | `MC_USERNAME` | bot name, e.g. `KitBot` |
    | `MC_OWNER` | your Minecraft username (only this player can command the bot in chat) |
-   | `MC_PROTOCOL` | `767` (1.21.1, tested). `774` = 1.21.11, `775` = 26.1 (untested in game) |
+   | `MC_PROTOCOL` | `0` = auto-detect from the server (recommended). `763` = 1.20.1, `767` = 1.21.1 (both tested in game). `774` = 1.21.11, `775` = 26.1 (untested) |
    | `MC_AUTH` | `offline` for cracked/offline servers |
    | `AUTO_CONNECT` | `true` |
    | `DASHBOARD_TOKEN` | a long secret you invent — **required**, it protects your public dashboard URL |
@@ -52,7 +52,7 @@ plus warnings for anything missing or invalid.
 | `MC_PORT` | `25565` | Minecraft server port |
 | `MC_USERNAME` | `KitBot` | Bot in-game username |
 | `MC_OWNER` | `YourMinecraftName` | Owner username allowed to command the bot in chat |
-| `MC_PROTOCOL` | `767` | Protocol version: 767=1.21.1, 774=1.21.11, 775=26.1 |
+| `MC_PROTOCOL` | `0` | Protocol: 0=auto-detect (recommended), 763=1.20.1, 767=1.21.1, 774=1.21.11, 775=26.1 |
 | `MC_AUTH` | `offline` | offline (cracked servers) or microsoft (online-mode, future) |
 | `MC_OBJECTIVE` | `Start a survival adventure` | High-level objective for the planner |
 | `MC_VIEW_DISTANCE` | `8` | Chunks the bot asks the server to send |

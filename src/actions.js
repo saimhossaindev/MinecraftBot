@@ -50,6 +50,13 @@ class Actions {
   }
 
   writeSlot (item) {
+    if (this.client.protocolVersion < 766) {
+      if (!item) return build.bool(false)
+      return Buffer.concat([
+        build.bool(true), build.varint(item.itemId),
+        build.i8(item.count), Buffer.from([0]) // no NBT
+      ])
+    }
     if (!item) return build.varint(0)
     return Buffer.concat([
       build.varint(item.count), build.varint(item.itemId),
@@ -299,11 +306,13 @@ class Actions {
     const foodBefore = client.food
     const S = client.version.play.server
     client.physics.pitch = 0
-    client.sendPacket(S.useItem, Buffer.concat([
-      build.varint(0),
-      build.varint(this.nextSequence()),
-      build.f32(client.physics.yaw), build.f32(client.physics.pitch)
-    ]))
+    client.sendPacket(S.useItem, client.protocolVersion < 766
+      ? Buffer.concat([build.varint(0), build.varint(this.nextSequence())])
+      : Buffer.concat([
+        build.varint(0),
+        build.varint(this.nextSequence()),
+        build.f32(client.physics.yaw), build.f32(client.physics.pitch)
+      ]))
     await sleep(1800) // eating takes 1.6s
     this.logger?.info('actions',
       `Ate ${best.name} (food ${foodBefore} -> ${client.food})`)

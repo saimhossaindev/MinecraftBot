@@ -11,7 +11,7 @@ const TAG = {
   BYTE_ARRAY: 7, STRING: 8, LIST: 9, COMPOUND: 10, INT_ARRAY: 11, LONG_ARRAY: 12
 }
 
-function readNbt (buffer, offset = 0) {
+function readNbt (buffer, offset = 0, { namedRoot = false } = {}) {
   let pos = offset
   const need = count => { if (pos + count > buffer.length) throw new Error('Truncated NBT') }
 
@@ -77,6 +77,7 @@ function readNbt (buffer, offset = 0) {
   need(1)
   const rootType = buffer[pos++]
   if (rootType === TAG.END) return { value: null, bytesRead: pos - offset }
+  if (namedRoot) readString() // pre-1.20.2 NBT roots carry a name
   const value = readPayload(rootType)
   return { value, bytesRead: pos - offset }
 }

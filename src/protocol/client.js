@@ -140,10 +140,9 @@ class MinecraftClient extends EventEmitter {
         this.sendRaw(framePacket(0x00, handshake, -1))
         this.setState('login')
         this.uuid = offlineUuid(this.username)
-        this.sendPacket(LOGIN.server.loginStart, Buffer.concat([
-          build.string(this.username),
-          build.uuid(this.uuid)
-        ]))
+        this.sendPacket(LOGIN.server.loginStart, this.protocolVersion < 766
+          ? Buffer.concat([build.string(this.username), build.bool(true), build.uuid(this.uuid)])
+          : Buffer.concat([build.string(this.username), build.uuid(this.uuid)]))
       })
       this.socket.on('data', chunk => {
         try {
@@ -330,10 +329,17 @@ class MinecraftClient extends EventEmitter {
         }
         this.log('info', `Login success: ${this.username} (${this.uuid})`)
         this.emit('login-success', { uuid: this.uuid, username: this.username, properties })
-        this.sendPacket(LOGIN.server.acknowledged)
-        this.setState('configuration')
-        this.sendClientSettings(CONFIGURATION.server.settings)
-        this.sendBrand(CONFIGURATION.server.pluginMessage)
+        if (this.version.hasConfigurationState === false) {
+          // 1.20.1 and older: no configuration state, straight to play.
+          this.setState('play')
+          // Settings/brand are sent after the play login packet arrives;
+          // sending them during login state gets the connection reset.
+        } else {
+          this.sendPacket(LOGIN.server.acknowledged)
+          this.setState('configuration')
+          this.sendClientSettings(CONFIGURATION.server.settings)
+          this.sendBrand(CONFIGURATION.server.pluginMessage)
+        }
         break
       }
       case LOGIN.client.setCompression: {
@@ -564,6 +570,26 @@ class MinecraftClient extends EventEmitter {
     const S = this.version.play.server
     switch (id) {
       case C.login: {
+        if (this.protocolVersion < 766) {
+          this.entityId = reader.i32()
+          const isHardcore = reader.bool()
+          this.gameMode = reader.u8()
+          const previousGameMode = reader.i8()
+          const worldCount = reader.varint()
+          const worlds = []
+          for (let i = 0; i < worldCount; i++) worlds.push(reader.string())
+          readNbt(payload, reader.offset) // dimension codec, not needed
+          // Remaining fields are best-effort; dimension name follows codec in
+          // newer layout, but 1.20.1 order is codec, worldType, worldName.
+          this.dimension = worlds[0] || 'minecraft:overworld'
+          this.world.setDimension(this.dimension, null)
+          this.log('info', `In game (1.20.1): entity ${this.entityId}, dimension ${this.dimension}, gamemode ${this.gameMode}`)
+          this.emit('play-login', { entityId: this.entityId, isHardcore, worlds, dimension: this.dimension, gameMode: this.gameMode, previousGameMode })
+          this.sendClientSettings(this.version.play.server.settings)
+          this.sendBrand(this.version.play.server.customPayload)
+          this.succeedConnect()
+          break
+        }
         this.entityId = reader.i32()
         const isHardcore = reader.bool()
         const worldCount = reader.varint()
@@ -662,8 +688,9 @@ class MinecraftClient extends EventEmitter {
         break
       }
       case C.systemChat: {
-        const { value } = readNbt(payload, 0)
-        const text = textComponentToPlain(value)
+        const text = this.version.jsonChat
+          ? textComponentToPlain(reader.string())
+          : textComponentToPlain(readNbt(payload, 0).value)
         this.emit('chat', { kind: 'system', text })
         break
       }
@@ -685,6 +712,14 @@ class MinecraftClient extends EventEmitter {
       }
       case C.profilelessChat: {
         try {
+          if (this.version.jsonChat) {
+            const message = reader.string()
+            const chatType = reader.varint()
+            const name = reader.string()
+            this.emit('chat', { kind: 'profileless', text: textComponentToPlain(message), chatType, senderName: textComponentToPlain(name) })
+            this.emit('player-chat', { senderName: textComponentToPlain(name), message: textComponentToPlain(message) })
+            break
+          }
           const { value, bytesRead } = readNbt(payload, 0)
           const rest = new PacketReader2(payload.subarray(bytesRead))
           const chatType = rest.varint()
@@ -695,8 +730,10 @@ class MinecraftClient extends EventEmitter {
         break
       }
       case C.kickDisconnect: {
-        const { value } = readNbt(payload, 0)
-        this.disconnectReason = `Kicked: ${textComponentToPlain(value)}`
+        const reason = this.version.jsonChat
+          ? textComponentToPlain(reader.string())
+          : textComponentToPlain(readNbt(payload, 0).value)
+        this.disconnectReason = `Kicked: ${reason}`
         this.log('warn', this.disconnectReason)
         this.emit('disconnect', this.disconnectReason)
         this.destroySocket()
@@ -704,7 +741,7 @@ class MinecraftClient extends EventEmitter {
       }
       case C.mapChunk: {
         try {
-          const chunk = this.world.loadChunkPacket(payload, { hasLengthPrefix: this.protocolVersion <= 768 })
+          const chunk = this.world.loadChunkPacket(payload, { hasLengthPrefix: this.protocolVersion <= 768, namedNbt: this.protocolVersion < 766 })
           this.chunkCount = this.world.chunks.size
           this.emit('chunk', { x: chunk.x, z: chunk.z, total: this.chunkCount, bytes: payload.length })
         } catch (error) {
@@ -714,8 +751,12 @@ class MinecraftClient extends EventEmitter {
         break
       }
       case C.unloadChunk: {
-        const chunkZ = reader.i32()
-        const chunkX = reader.i32()
+        let chunkX; let chunkZ
+        if (this.protocolVersion < 766) {
+          chunkX = reader.i32(); chunkZ = reader.i32()
+        } else {
+          chunkZ = reader.i32(); chunkX = reader.i32()
+        }
         this.world.unloadChunk(chunkX, chunkZ)
         this.chunkCount = this.world.chunks.size
         break
@@ -751,8 +792,8 @@ class MinecraftClient extends EventEmitter {
           const stateId = reader.varint()
           const count = reader.varint()
           const items = []
-          for (let i = 0; i < count; i++) items.push(readSlot(reader, payload, this.registry))
-          const carried = readSlot(reader, payload, this.registry)
+          for (let i = 0; i < count; i++) items.push(readSlot(reader, payload, this.registry, this.protocolVersion))
+          const carried = readSlot(reader, payload, this.registry, this.protocolVersion)
           this.inventory.setWindowItems(windowId, stateId, items, carried)
           this.emit('inventory', this.inventory.summary())
         } catch (error) {
@@ -765,7 +806,7 @@ class MinecraftClient extends EventEmitter {
           const windowId = this.readContainerId(reader)
           const stateId = reader.varint()
           const slotIndex = reader.buffer.readInt16BE(reader.offset); reader.offset += 2
-          const item = readSlot(reader, payload, this.registry)
+          const item = readSlot(reader, payload, this.registry, this.protocolVersion)
           this.inventory.setSlot(windowId, stateId, slotIndex, item)
           this.emit('inventory', this.inventory.summary())
         } catch (error) {
@@ -776,10 +817,10 @@ class MinecraftClient extends EventEmitter {
       case C.openWindow: {
         const windowId = this.readContainerId(reader)
         const type = reader.varint()
-        const { value } = readNbt(payload, reader.offset)
-        this.inventory.openWindow = {
-          id: windowId, type, title: textComponentToPlain(value), slots: []
-        }
+        const title = this.version.jsonChat
+          ? textComponentToPlain(reader.string())
+          : textComponentToPlain(readNbt(payload, reader.offset).value)
+        this.inventory.openWindow = { id: windowId, type, title, slots: [] }
         this.emit('window-open', this.inventory.openWindow)
         break
       }
@@ -833,6 +874,19 @@ class MinecraftClient extends EventEmitter {
           }
         })
         reader.offset += 6
+        this.emit('entity-spawn', entity)
+        break
+      }
+      case C.namedEntitySpawn: {
+        const entityId = reader.varint()
+        const uuid = reader.uuid()
+        const position = { x: reader.f64(), y: reader.f64(), z: reader.f64() }
+        const yaw = reader.i8() * 360 / 256
+        const pitch = reader.i8() * 360 / 256
+        const player = this.world.players.get(uuid)
+        const entity = this.world.upsertEntity({
+          id: entityId, uuid, name: 'player', playerName: player?.name || null, position, yaw, pitch
+        })
         this.emit('entity-spawn', entity)
         break
       }
@@ -895,7 +949,7 @@ class MinecraftClient extends EventEmitter {
           for (;;) {
             const raw = reader.u8()
             const slot = raw & 0x7f
-            equipment[slot] = readSlot(reader, payload, this.registry)
+            equipment[slot] = readSlot(reader, payload, this.registry, this.protocolVersion)
             if (!(raw & 0x80)) break
           }
           const entity = this.world.upsertEntity({ id: entityId, equipment })
@@ -996,6 +1050,14 @@ class MinecraftClient extends EventEmitter {
       }
       case C.respawn: {
         try {
+          if (this.protocolVersion < 766) {
+            this.dimension = reader.string()
+            this.world.setDimension(this.dimension, null)
+            this.chunkCount = 0
+            this.spawned = false
+            this.emit('respawn-packet', { dimension: this.dimension })
+            break
+          }
           const dimensionType = reader.varint()
           this.dimension = reader.string()
           const dimensionTypes = this.registries['minecraft:dimension_type'] || []
@@ -1037,6 +1099,16 @@ class MinecraftClient extends EventEmitter {
 
   sendCommand (command) {
     const clean = String(command).replace(/^\//, '')
+    if (this.protocolVersion < 766) {
+      return this.sendPacket(this.version.play.server.chatCommand, Buffer.concat([
+        build.string(clean),
+        build.i64(BigInt(Date.now())),
+        build.i64(0n),
+        build.varint(0), // argument signatures
+        build.varint(0), // message count
+        Buffer.alloc(3) // acknowledged bitset
+      ]))
+    }
     return this.sendPacket(this.version.play.server.chatCommand, build.string(clean))
   }
 

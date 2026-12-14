@@ -24,12 +24,27 @@ const DASHBOARD_HTML = `<!doctype html>
   input { width:100%; background:#0f1411; color:var(--text); border:1px solid var(--line); border-radius:10px; padding:10px; margin-bottom:8px; }
   ul { margin:0; padding-left:18px; font-size:14px; } li { padding:2px 0; }
   #logs { font-family:ui-monospace, Consolas, monospace; font-size:12px; max-height:260px; overflow:auto; white-space:pre-wrap; }
+  #login { position:fixed; inset:0; background:rgba(6,9,7,.92); display:none; align-items:center; justify-content:center; z-index:10; padding:20px; }
+  #login .box { background:var(--card); border:1px solid var(--line); border-radius:16px; padding:28px; max-width:380px; width:100%; }
+  #login h2 { margin:0 0 8px; font-size:20px; } #login p { color:var(--muted); font-size:14px; }
+  #loginError { color:var(--danger); font-size:14px; min-height:20px; }
+  #btnLogout { margin-left:auto; }
 </style>
 </head>
 <body>
+<div id="login">
+  <div class="box">
+    <h2>Dashboard login</h2>
+    <p>Enter your dashboard token (the DASHBOARD_TOKEN you set in Railway Variables). It is remembered on this device only.</p>
+    <input id="tokenInput" type="password" placeholder="Dashboard token" autocomplete="current-password">
+    <div id="loginError"></div>
+    <button id="btnLogin" style="width:100%">Open dashboard</button>
+  </div>
+</div>
 <header>
   <h1>Kit Minecraft AI</h1>
   <div class="sub" id="version">loading...</div>
+  <button id="btnLogout">Log out</button>
 </header>
 <main>
   <section class="card"><h2>Server</h2><div id="server"></div></section>
@@ -206,11 +221,43 @@ function render(s) {
   }).join('\\n')
   el('logs').scrollTop = el('logs').scrollHeight
 }
+var dashboardToken = new URLSearchParams(window.location.search).get('token') ||
+  localStorage.getItem('kitDashboardToken') || ''
+function tokenQuery() { return dashboardToken ? '?token=' + encodeURIComponent(dashboardToken) : '' }
+function showLogin(message) {
+  el('login').style.display = 'flex'
+  el('loginError').textContent = message || ''
+  el('tokenInput').focus()
+}
+function hideLogin() { el('login').style.display = 'none' }
+function tryLogin() {
+  var value = el('tokenInput').value.trim()
+  if (!value) { showLogin('Enter the token first.'); return }
+  dashboardToken = value
+  fetch('/api/status' + tokenQuery()).then(function (r) {
+    if (r.status === 401) { dashboardToken = ''; showLogin('Wrong token. Check DASHBOARD_TOKEN in Railway Variables.'); return null }
+    return r.json()
+  }).then(function (data) {
+    if (!data) return
+    localStorage.setItem('kitDashboardToken', dashboardToken)
+    hideLogin(); render(data); startEvents()
+  }).catch(function () { showLogin('Could not reach the dashboard. Is the bot deployed and running?') })
+}
+el('btnLogin').onclick = tryLogin
+el('tokenInput').addEventListener('keydown', function (e) { if (e.key === 'Enter') tryLogin() })
+el('btnLogout').onclick = function () {
+  localStorage.removeItem('kitDashboardToken'); dashboardToken = ''
+  if (events) events.close()
+  showLogin('Logged out. Enter the token to open the dashboard again.')
+}
 function refresh() {
-  return fetch('/api/status' + window.location.search).then(function (r) { return r.json() }).then(render)
+  return fetch('/api/status' + tokenQuery()).then(function (r) {
+    if (r.status === 401) { showLogin(dashboardToken ? 'Token no longer works. Enter the current token.' : ''); return null }
+    hideLogin(); return r.json()
+  }).then(function (data) { if (data) render(data) }).catch(function () {})
 }
 function control(action, value) {
-  fetch('/api/control' + window.location.search, {
+  fetch('/api/control' + tokenQuery(), {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ action: action, value: value })
@@ -258,9 +305,13 @@ document.querySelectorAll('[data-move]').forEach(function (button) {
 el('btnCheckUpdate').onclick = function () { control('check-update') }
 el('btnStop').onclick = function () { if (confirm('Emergency stop the bot?')) control('emergency-stop') }
 el('btnClearStop').onclick = function () { control('clear-emergency-stop') }
-var events = new EventSource('/api/events' + window.location.search)
-events.addEventListener('state', function (e) { render(JSON.parse(e.data)) })
-refresh()
+var events = null
+function startEvents() {
+  if (events) events.close()
+  events = new EventSource('/api/events' + tokenQuery())
+  events.addEventListener('state', function (e) { render(JSON.parse(e.data)) })
+}
+refresh().then(function () { startEvents() })
 setInterval(refresh, 5000)
 </script>
 </body>
