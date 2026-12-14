@@ -98,15 +98,13 @@ class Navigator extends EventEmitter {
     this.goal = null
     this.followTarget = null
     this.client.physics.clearControls()
-    if (this.reject && !silent) {
+    if (this.reject) {
+      // Always settle: a replaced goto must reject, otherwise the caller
+      // (collector/autonomy) hangs forever waiting for it.
       const reject = this.reject
       this.resolve = null
       this.reject = null
       reject(new Error(reason))
-    } else if (silent) {
-      // A replaced goto never settles from stop(); the new goto owns the promise.
-      this.resolve = null
-      this.reject = null
     }
     if (wasActive) this.emit('stop', { reason })
   }

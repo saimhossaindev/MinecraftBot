@@ -65,7 +65,7 @@ function plan (situation, memory = null, config = {}) {
     objective = 'Obtain and eat food'
     tasks = [
       task('gather_food', 'Find a safe food source', ['scan_for_animals_and_crops', 'collect_food'],
-        { timeoutSeconds: 600, recovery: 'Try a different area; remember this area had no food' }),
+        { timeoutSeconds: 180, recovery: 'Try a different area; remember this area had no food' }),
       task('eat', 'Eat until hunger is safe', ['eat_best_food'])
     ]
     why.push(situation.foodCount === 0
@@ -76,7 +76,7 @@ function plan (situation, memory = null, config = {}) {
     tasks = [
       task('shelter', 'Build or enter a lit temporary shelter',
         ['find_shelter_spot', 'place_blocks_and_torches', 'wait_until_morning'],
-        { timeoutSeconds: 900, recovery: 'Dig a 2-block hole and seal it until morning' })
+        { timeoutSeconds: 240, recovery: 'Dig a 2-block hole and seal it until morning' })
     ]
     why.push('Night without shelter means hostile mobs. Waiting is safer than travelling.')
   } else if (!situation.inventoryKnown) {
@@ -88,7 +88,7 @@ function plan (situation, memory = null, config = {}) {
     objective = 'Free inventory space'
     tasks = [task('storage', 'Deposit valuables in a chest at base',
       ['return_to_base', 'deposit_valuables', 'keep_food_tools_torches'],
-      { timeoutSeconds: 600, recovery: 'Craft and place a chest where it is safe' })]
+      { timeoutSeconds: 180, recovery: 'Craft and place a chest where it is safe' })]
     why.push('A full inventory wastes every new resource found.')
   } else if (situation.logCount < 4 && situation.plankCount < 16 &&
     !situation.hasWoodenPickaxe && !situation.hasStonePickaxe &&
@@ -96,7 +96,7 @@ function plan (situation, memory = null, config = {}) {
     objective = 'Collect wood and start tool progression'
     tasks = [
       task('gather_wood', 'Chop at least 4 logs', ['find_tree', 'chop_logs', 'collect_drops'],
-        { timeoutSeconds: 600, recovery: 'Explore in a spiral until trees are found; remember the spot' }),
+        { timeoutSeconds: 180, recovery: 'Explore in a spiral until trees are found; remember the spot' }),
       task('craft_basics', 'Craft planks, sticks and a crafting table',
         ['craft_planks', 'craft_sticks', 'craft_table'])
     ]
@@ -106,7 +106,7 @@ function plan (situation, memory = null, config = {}) {
     tasks = [
       task('craft_tool', 'Craft a wooden pickaxe', ['use_crafting_table', 'craft_wooden_pickaxe']),
       task('mine_stone', 'Mine at least 8 cobblestone', ['find_stone', 'mine_cobblestone', 'collect_drops'],
-        { timeoutSeconds: 600 }),
+        { timeoutSeconds: 180 }),
       task('craft_tool', 'Craft stone pickaxe and sword', ['craft_stone_pickaxe', 'craft_stone_sword'])
     ]
     why.push('Stone tools mine faster and a sword makes night and caves survivable.')

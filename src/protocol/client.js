@@ -658,6 +658,9 @@ class MinecraftClient extends EventEmitter {
         this.emit('health', { health: this.health, food: this.food, saturation })
         if (this.health <= 0) {
           this.log('warn', 'Bot died')
+          this.navigator.stop('Bot died')
+          this.collector.busy = false
+          this.collector.currentJob = null
           this.emit('death')
           if (this.autoRespawn) {
             setTimeout(() => { if (this.state === 'play') this.respawn() }, 1000)

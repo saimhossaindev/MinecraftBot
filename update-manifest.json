@@ -1,7 +1,7 @@
 {
-  "version": "1.4.4",
-  "url": "https://github.com/saimhossaindev/MinecraftBot/releases/download/v1.4.4/kit-minecraft-ai-v1.4.4.zip",
-  "sha256": "2877f508651b352941fc2fbb34bf0cd1da1fb377737f833f316141aca7cef0bf",
-  "notes": "v1.4.4: dig-out escape when stuck in pit/hole.",
+  "version": "1.4.5",
+  "url": "https://github.com/saimhossaindev/MinecraftBot/releases/download/v1.4.5/kit-minecraft-ai-v1.4.5.zip",
+  "sha256": "ae2c3fb6490e755a083ef00d0bd2c79f8ca8ca232cbfc065f9d35a94f16e44fc",
+  "notes": "v1.4.5: critical hang fix - replaced goto rejects, death cancels movement/collector, shorter task timeouts.",
   "channel": "stable"
 }
