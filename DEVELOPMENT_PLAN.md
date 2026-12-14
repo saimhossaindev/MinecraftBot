@@ -1,0 +1,36 @@
+# Development Plan — Kit Minecraft AI
+
+Rule for every phase: implement → run tests → inspect → fix → update docs →
+verify integration. A feature is not complete because code exists; in-game
+behaviour must be tested on a controlled local server before it is claimed.
+
+| Phase | Scope | Status |
+| --- | --- | --- |
+| 1 | Foundation: config, logger, memory, safety, observer, planner, scheduler, raw status protocol, dashboard, auto-updater, docs, unit tests | **Done (v0.1.0)** |
+| 2 | Login protocol from scratch: handshake/login/configuration/play states, compression, encryption + session join, keep-alive, teleport confirm, respawn, chat | **Done (v0.2.0)** — verified in game on local vanilla 1.21.1 offline server; Microsoft device-code sign-in screen still to add for online-mode accounts |
+| 3 | World model: chunk parsing, block/entity tracking, inventory packets; observer fed by real snapshots | **Done (v0.3.0)** — verified in game on local vanilla 1.21.1 (exact flat layers, placed blocks found, items counted, planner on real inventory) |
+| 4 | Movement & physics: position/velocity, collision, own A* pathfinding, follow/come/stop | **Done (v0.4.0)** — verified in game (goto, step jump, wall-with-gap route, follow); Railway-ready + GitHub repo |
+| 5 | Resource collection: wood/stone/food gathering, block breaking/placing, drops | Next |
+| 6 | Crafting & equipment: recipes, table/furnace, tool/armor progression, smelting | Planned |
+| 7 | Autonomous mining: ore detection, tool choice, torches, lava safety, return to base | Planned |
+| 8 | Survival & combat: eating, shelter, threat response, weapon/shield, retreat | Planned |
+| 9 | AI strategic planning: optional OpenRouter adapter suggesting objectives inside deterministic guardrails | Planned |
+| 10 | Memory upgrade: SQLite, explored-area map, route/danger memory, strategy learning reports | Planned |
+| 11 | Building & base: shelter/base blueprints, chests, farms, lighting, defenses | Planned |
+| 12 | Dashboard completion: inventory/equipment detail, world map view, manual movement, config editor | Planned |
+| 13 | Integration & hardening: local-server survival acceptance run, long-session soak, update-channel release process | Planned |
+
+## Version reality
+
+Minecraft protocol changes between releases. Each phase targets a specific
+protocol version first (config `server.protocolVersion`), proves it on a local
+server of that version, then extends. Compatibility with every server or every
+version is never claimed. Servers running newer versions may still accept
+older protocols through ViaVersion-style translation, but that is the server's
+choice, not a guarantee.
+
+## Update releases
+
+Each release: bump `package.json` version, build the ZIP, compute its SHA-256,
+publish ZIP + manifest (see `update-manifest.example.json`), and installed
+bots auto-update under the safety rules in `DESIGN.md`.

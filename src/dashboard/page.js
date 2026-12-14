@@ -1,0 +1,172 @@
+'use strict'
+
+/** Owner dashboard page, served by server.js. No external assets. */
+const DASHBOARD_HTML = `<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kit Minecraft AI - Owner Dashboard</title>
+<style>
+  :root { color-scheme: dark; --bg:#0c0f0d; --card:#151a17; --line:#26302a; --text:#e8f0ea; --muted:#93a69a; --accent:#7ee787; --danger:#ff7b72; }
+  * { box-sizing: border-box; }
+  body { margin:0; font-family: system-ui, Segoe UI, Roboto, sans-serif; background:var(--bg); color:var(--text); }
+  header { padding:20px 24px 8px; display:flex; flex-wrap:wrap; gap:12px; align-items:baseline; }
+  h1 { font-size:22px; margin:0; } .sub { color:var(--muted); font-size:14px; }
+  main { padding:16px 24px 32px; display:grid; grid-template-columns:repeat(auto-fit,minmax(280px,1fr)); gap:16px; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:14px; padding:16px; }
+  .card h2 { font-size:14px; text-transform:uppercase; letter-spacing:.08em; color:var(--muted); margin:0 0 12px; }
+  .row { display:flex; justify-content:space-between; gap:12px; padding:4px 0; font-size:14px; }
+  .row span:first-child { color:var(--muted); }
+  button { background:#1d2620; color:var(--text); border:1px solid var(--line); border-radius:10px; padding:9px 14px; cursor:pointer; font-size:14px; }
+  button:hover { border-color:var(--accent); } button.danger { border-color:var(--danger); color:var(--danger); }
+  .buttons { display:flex; flex-wrap:wrap; gap:8px; }
+  input { width:100%; background:#0f1411; color:var(--text); border:1px solid var(--line); border-radius:10px; padding:10px; margin-bottom:8px; }
+  ul { margin:0; padding-left:18px; font-size:14px; } li { padding:2px 0; }
+  #logs { font-family:ui-monospace, Consolas, monospace; font-size:12px; max-height:260px; overflow:auto; white-space:pre-wrap; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Kit Minecraft AI</h1>
+  <div class="sub" id="version">loading...</div>
+</header>
+<main>
+  <section class="card"><h2>Server</h2><div id="server"></div></section>
+  <section class="card"><h2>Bot</h2><div id="bot"></div></section>
+  <section class="card"><h2>Current plan</h2><div id="plan"></div></section>
+  <section class="card"><h2>Controls</h2>
+    <input id="objective" placeholder="New objective, e.g. Get full iron armor">
+    <div class="buttons">
+      <button id="btnObjective">Set objective</button>
+      <button id="btnPause">Pause</button>
+      <button id="btnResume">Resume</button>
+      <button id="btnCheckServer">Check server</button>
+      <button id="btnConnect">Connect bot</button>
+      <button id="btnDisconnect">Disconnect bot</button>
+      <button id="btnCheckUpdate">Check update</button>
+      <button class="danger" id="btnStop">Emergency stop</button>
+      <button id="btnClearStop">Clear stop</button>
+    </div>
+    <div style="display:flex;gap:6px;margin-top:10px">
+      <input id="gotoX" placeholder="X" style="flex:1">
+      <input id="gotoY" placeholder="Y" style="flex:1">
+      <input id="gotoZ" placeholder="Z" style="flex:1">
+    </div>
+    <div class="buttons">
+      <button id="btnGoto">Go to</button>
+      <button id="btnFollow">Follow owner</button>
+      <button id="btnStopMoving">Stop moving</button>
+    </div>
+    <input id="chat" placeholder="Chat message for the bot to send in game" style="margin-top:10px">
+    <div class="buttons"><button id="btnChat">Send chat</button></div>
+    <p class="sub" id="controlResult"></p>
+  </section>
+  <section class="card"><h2>Inventory</h2><div id="inventory"></div></section>
+  <section class="card"><h2>World around bot</h2><div id="world"></div></section>
+  <section class="card"><h2>Memory</h2><div id="memory"></div></section>
+  <section class="card"><h2>Auto-update</h2><div id="update"></div></section>
+  <section class="card" style="grid-column:1/-1"><h2>Logs</h2><div id="logs"></div></section>
+</main>
+<script>
+function el(id) { return document.getElementById(id) }
+function esc(v) { return String(v == null ? '-' : v).replace(/&/g,'&amp;').replace(/</g,'&lt;') }
+function row(k, v) { return '<div class="row"><span>' + esc(k) + '</span><strong>' + esc(v) + '</strong></div>' }
+function render(s) {
+  el('version').textContent = 'v' + s.version + ' - ' + s.bot.username + ' - objective: ' + (s.objective || '-')
+  el('server').innerHTML =
+    row('Address', s.connection.host + ':' + s.connection.port) +
+    row('State', s.connection.state) +
+    row('Version', s.connection.version && s.connection.version.name) +
+    row('Players', s.connection.players ? s.connection.players.online + '/' + s.connection.players.max : null) +
+    row('Latency', s.connection.latencyMs != null ? s.connection.latencyMs + ' ms' : null) +
+    row('MOTD', (s.connection.motd || '').slice(0, 90))
+  el('bot').innerHTML =
+    row('Safety', s.safety.state + (s.safety.reason ? ' (' + s.safety.reason + ')' : '')) +
+    row('Health', s.situation.health != null ? s.situation.health + '/20' : 'not in game yet') +
+    row('Food', s.situation.food != null ? s.situation.food + '/20' : 'not in game yet') +
+    row('Threat level', s.situation.threatLevel) +
+    row('Position', s.situation.position ? Math.round(s.situation.position.x) + ', ' + Math.round(s.situation.position.y) + ', ' + Math.round(s.situation.position.z) : null) +
+    row('Chunks loaded', s.situation.chunkCount) +
+    row('Dimension', s.connection.bot && s.connection.bot.dimension) +
+    row('Movement', s.connection.bot && s.connection.bot.navigator && s.connection.bot.navigator.mode) +
+    row('Current task', (s.tasks.current && s.tasks.current.title) || 'none') +
+    row('Queued tasks', s.tasks.queued.length)
+  var items = s.plan.tasks.map(function (t) {
+    var learned = t.learnedSuccessRate != null ? ' (' + t.learnedSuccessRate + '% success before)' : ''
+    return '<li>' + esc(t.title) + esc(learned) + '</li>'
+  }).join('')
+  el('plan').innerHTML = '<strong>' + esc(s.plan.objective) + '</strong>' +
+    '<p class="sub">' + esc(s.plan.explanation) + '</p><ul>' + items + '</ul>'
+  var inv = s.connection.bot && s.connection.bot.inventory
+  el('inventory').innerHTML = inv && inv.known
+    ? row('Held item', inv.heldItem ? inv.heldItem.name + ' x' + inv.heldItem.count : 'empty hand') +
+      row('Empty slots', inv.emptySlots) +
+      (inv.items.length
+        ? '<ul>' + inv.items.slice(0, 18).map(function (i) { return '<li>' + esc(i.name) + ' x' + i.count + '</li>' }).join('') + '</ul>'
+        : '<p class="sub">Inventory is empty.</p>')
+    : '<p class="sub">Not in game yet.</p>'
+  var world = s.connection.bot && s.connection.bot.world
+  el('world').innerHTML = world
+    ? row('Block below', world.blockBelow && world.blockBelow.name) +
+      row('Entities nearby', world.entityCount) +
+      (world.nearbyBlocks.length
+        ? '<ul>' + world.nearbyBlocks.slice(0, 10).map(function (b) { return '<li>' + esc(b.name) + ' x' + b.count + '</li>' }).join('') + '</ul>'
+        : '<p class="sub">No blocks loaded yet.</p>') +
+      (world.nearestEntities.length
+        ? '<p class="sub">Nearest: ' + world.nearestEntities.map(function (e) { return esc(e.name) + ' (' + e.distance + 'm)' }).join(', ') + '</p>'
+        : '')
+    : '<p class="sub">Not in game yet.</p>'
+  el('memory').innerHTML =
+    row('Base', s.memory.base ? s.memory.base.x + ', ' + s.memory.base.y + ', ' + s.memory.base.z : 'not set') +
+    row('Remembered places', s.memory.locationCount) +
+    row('Tasks completed', s.memory.completedCount) +
+    row('Tasks failed', s.memory.failedCount)
+  el('update').innerHTML =
+    row('Current version', s.update.currentVersion) +
+    row('Auto-update', s.update.enabled ? (s.update.autoApply ? 'on, auto-apply' : 'on, manual apply') : 'off') +
+    row('Manifest', s.update.manifestUrl || 'not set yet') +
+    row('Last check', s.update.lastCheck || 'never') +
+    row('Pending', s.update.pendingUpdate ? s.update.pendingUpdate.version : 'none')
+  el('logs').textContent = s.logs.map(function (l) {
+    return l.time.slice(11, 19) + ' [' + l.level + '] [' + l.scope + '] ' + l.message
+  }).join('\\n')
+  el('logs').scrollTop = el('logs').scrollHeight
+}
+function refresh() {
+  return fetch('/api/status' + window.location.search).then(function (r) { return r.json() }).then(render)
+}
+function control(action, value) {
+  fetch('/api/control' + window.location.search, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ action: action, value: value })
+  }).then(function (r) { return r.json() }).then(function (data) {
+    el('controlResult').textContent = data.ok ? action + ': done' : action + ': ' + data.error
+    refresh()
+  })
+}
+el('btnObjective').onclick = function () { control('set-objective', el('objective').value) }
+el('btnPause').onclick = function () { control('pause') }
+el('btnResume').onclick = function () { control('resume') }
+el('btnCheckServer').onclick = function () { control('check-server') }
+el('btnConnect').onclick = function () { control('connect') }
+el('btnDisconnect').onclick = function () { control('disconnect') }
+el('btnChat').onclick = function () { control('send-chat', el('chat').value) }
+el('btnGoto').onclick = function () {
+  control('goto', JSON.stringify({ x: el('gotoX').value, y: el('gotoY').value, z: el('gotoZ').value }))
+}
+el('btnFollow').onclick = function () { control('follow-owner') }
+el('btnStopMoving').onclick = function () { control('stop-moving') }
+el('btnCheckUpdate').onclick = function () { control('check-update') }
+el('btnStop').onclick = function () { if (confirm('Emergency stop the bot?')) control('emergency-stop') }
+el('btnClearStop').onclick = function () { control('clear-emergency-stop') }
+var events = new EventSource('/api/events' + window.location.search)
+events.addEventListener('state', function (e) { render(JSON.parse(e.data)) })
+refresh()
+setInterval(refresh, 5000)
+</script>
+</body>
+</html>`
+
+module.exports = { DASHBOARD_HTML }

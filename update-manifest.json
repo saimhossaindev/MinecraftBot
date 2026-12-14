@@ -1,0 +1,7 @@
+{
+  "version": "0.4.0",
+  "url": "https://github.com/saimhossaindev/MinecraftBot/releases/download/v0.4.0/kit-minecraft-ai-v0.4.0.zip",
+  "sha256": "bf9885a321206b61d2e34092a1628290d139b86fcb9556638557b84423d6bb9a",
+  "notes": "Phase 4: movement + pathfinding + Railway hosting. Physics, A* goto/follow/come, owner chat commands, env config, token dashboard.",
+  "channel": "stable"
+}

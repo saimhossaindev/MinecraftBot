@@ -1,0 +1,245 @@
+'use strict'
+const fs = require('fs')
+const path = require('path')
+const { ROOT, loadConfig, loadDotEnv } = require('./config')
+const { Logger } = require('./logger')
+const { Memory } = require('./memory')
+const { SafetyController } = require('./safety')
+const { observe } = require('./observer')
+const { plan } = require('./planner')
+const { TaskScheduler } = require('./task-scheduler')
+const { ConnectionManager } = require('./protocol/connection-manager')
+const { Updater } = require('./updater')
+const { createDashboard } = require('./dashboard/server')
+
+/**
+ * Kit Minecraft AI — Phase 2: login protocol.
+ * Wires together: config, logger, memory, safety, observer, planner,
+ * task scheduler, connection manager (raw protocol), auto-updater, dashboard.
+ * Specialist in-game modules (movement, mining, combat, crafting) register
+ * their task handlers here as each phase lands; until a handler exists the
+ * scheduler reports that honestly instead of faking success.
+ */
+
+function createBot ({ configPath, dataDir } = {}) {
+  loadDotEnv()
+  const config = loadConfig(configPath)
+  const data = dataDir || path.join(ROOT, 'data')
+  fs.mkdirSync(data, { recursive: true })
+
+  const logger = new Logger(path.join(ROOT, 'logs'))
+  const memory = new Memory(path.join(data, 'memory.json'))
+  if (!memory.data.objective && config.bot.objective) memory.setObjective(config.bot.objective)
+
+  const safety = new SafetyController()
+  const scheduler = new TaskScheduler({ memory, safety, logger })
+
+  // Latest world snapshot from the protocol/world layer.
+  let snapshot = { connected: false, inventory: {}, entities: [], nearbyBlocks: [] }
+  let currentPlan = null
+  let lastReplanAt = 0
+  let replanTimer = null
+  function updateSnapshot (next) {
+    const wasConnected = snapshot.connected
+    snapshot = { ...snapshot, ...next }
+    // Connection changes replan immediately; other live events at most every
+    // 2 seconds, with a trailing replan so the dashboard never goes stale.
+    if (snapshot.connected !== wasConnected || Date.now() - lastReplanAt > 2000) {
+      replan('world update')
+    } else if (!replanTimer) {
+      replanTimer = setTimeout(() => { replanTimer = null; replan('world update') }, 2100)
+      if (replanTimer.unref) replanTimer.unref()
+    }
+  }
+  const connection = new ConnectionManager({
+    config, logger, safety,
+    onSnapshot: next => updateSnapshot(next),
+    onPlayerChat: chat => handleOwnerChat(chat)
+  })
+
+  function handleOwnerChat ({ senderName, message }) {
+    const owner = (config.bot.owner || '').toLowerCase()
+    if (!owner || !senderName || senderName.toLowerCase() !== owner) return
+    const text = String(message || '').trim()
+    const lower = text.toLowerCase()
+    const reply = msg => { try { connection.sendChat(msg) } catch { /* not in game */ } }
+    logger.info('owner', `Owner chat: ${text}`)
+    try {
+      if (lower === 'come' || lower === 'come here') {
+        const player = [...connection.client.world.players.values()]
+          .find(p => p.name?.toLowerCase() === owner)
+        const entity = player && [...connection.client.world.entities.values()]
+          .find(e => e.uuid === player.uuid)
+        if (!entity) { reply('I cannot see you yet.'); return }
+        reply('Coming to you.')
+        connection.goto(entity.position, { radius: 2 })
+          .then(() => reply('I am here.'))
+          .catch(error => reply(`Could not reach you: ${error.message}`))
+      } else if (lower === 'follow' || lower === 'follow me') {
+        connection.followOwner()
+        reply('Following you.')
+      } else if (lower === 'stop') {
+        connection.stopMoving()
+        reply('Stopped.')
+      } else if (lower.startsWith('goto ')) {
+        const parts = lower.split(/\s+/).slice(1).map(Number)
+        if (parts.length !== 3 || parts.some(Number.isNaN)) { reply('Use: goto x y z'); return }
+        reply(`Going to ${parts.join(', ')}.`)
+        connection.goto({ x: parts[0], y: parts[1], z: parts[2] })
+          .then(() => reply('Arrived.'))
+          .catch(error => reply(`Could not get there: ${error.message}`))
+      } else if (lower === 'pos' || lower === 'position' || lower === 'where are you') {
+        const pos = connection.client?.position
+        reply(pos ? `I am at ${Math.floor(pos.x)}, ${Math.floor(pos.y)}, ${Math.floor(pos.z)}.` : 'Not in game.')
+      } else if (lower === 'health') {
+        reply(`Health ${connection.client?.health ?? '?'}/20, food ${connection.client?.food ?? '?'}/20.`)
+      } else if (lower === 'inventory') {
+        const items = connection.client?.inventory.summary().items || []
+        reply(items.length ? items.map(i => `${i.name} x${i.count}`).join(', ') : 'My inventory is empty.')
+      } else if (lower === 'help') {
+        reply('Commands: come, follow, stop, goto x y z, pos, health, inventory')
+      }
+    } catch (error) {
+      reply(`Error: ${error.message}`)
+    }
+  }
+
+  function replan (reason = 'state changed') {
+    lastReplanAt = Date.now()
+    currentPlan = plan(observe(snapshot), memory, config)
+    logger.info('planner', `Plan (${reason}): ${currentPlan.objective} — ${currentPlan.explanation}`)
+    return currentPlan
+  }
+
+  const updater = new Updater({
+    rootDir: ROOT,
+    config,
+    logger,
+    safety,
+    getSnapshot: () => ({
+      health: snapshot.health ?? null,
+      inCombat: observe(snapshot).threatLevel >= 60,
+      currentTask: scheduler.current ? scheduler.current.title : null
+    })
+  })
+
+  function getState () {
+    const situation = observe(snapshot)
+    return {
+      version: updater.currentVersion(),
+      bot: { username: config.bot.username, owner: config.bot.owner },
+      objective: memory.data.objective,
+      connection: connection.status(),
+      safety: safety.status(),
+      situation,
+      plan: currentPlan,
+      tasks: scheduler.status(),
+      memory: memory.summary(),
+      update: updater.status(),
+      logs: logger.recent(80)
+    }
+  }
+
+  async function control (action, value) {
+    switch (action) {
+      case 'pause':
+        logger.warn('control', 'Paused by owner')
+        return safety.pause()
+      case 'resume':
+        logger.info('control', 'Resumed by owner')
+        return safety.resume()
+      case 'emergency-stop':
+        logger.error('control', 'EMERGENCY STOP by owner')
+        connection.disconnectBot('Emergency stop by owner')
+        return safety.emergencyStop()
+      case 'clear-emergency-stop':
+        return safety.clearEmergencyStop()
+      case 'set-objective': {
+        const objective = String(value || '').trim()
+        if (!objective) throw new Error('Objective cannot be empty')
+        memory.setObjective(objective)
+        logger.info('control', `New objective: ${objective}`)
+        return replan('new objective')
+      }
+      case 'check-server':
+        return connection.checkServer()
+      case 'connect':
+        return connection.connectBot()
+      case 'disconnect':
+        connection.disconnectBot()
+        return { disconnected: true }
+      case 'send-chat':
+        connection.sendChat(String(value || ''))
+        return { sent: true }
+      case 'goto': {
+        const goal = typeof value === 'string' ? JSON.parse(value) : value
+        connection.goto({ x: Number(goal.x), y: Number(goal.y), z: Number(goal.z) })
+          .catch(error => logger.warn('navigator', `Dashboard goto failed: ${error.message}`))
+        return { going: true, goal }
+      }
+      case 'follow-owner':
+        connection.followOwner()
+        return { following: config.bot.owner }
+      case 'stop-moving':
+        connection.stopMoving()
+        return { stopped: true }
+      case 'check-update':
+        return updater.checkAndMaybeApply()
+      default:
+        throw new Error(`Unknown control action: ${action}`)
+    }
+  }
+
+  let dashboard = null
+  if (config.dashboard.enabled) {
+    dashboard = createDashboard({
+      host: config.dashboard.host,
+      port: config.dashboard.port,
+      token: config.dashboard.token || '',
+      getState,
+      control,
+      logger
+    })
+    logger.on('entry', () => dashboard.broadcast('state', getState()))
+  }
+
+  return {
+    config, logger, memory, safety, scheduler, connection, updater, dashboard,
+    getState, control, replan,
+    setSnapshot (next) {
+      snapshot = { ...snapshot, ...next }
+      return replan('world update')
+    },
+    updateSnapshot,
+    async start () {
+      logger.info('bot', `Kit Minecraft AI v${updater.currentVersion()} starting (no Mineflayer, pure Node.js)`)
+      logger.info('bot', `Objective: ${memory.data.objective}`)
+      if (dashboard) await dashboard.listen()
+      updater.start()
+      replan('startup')
+      connection.checkServer().catch(() => {
+        logger.warn('bot', 'Server check failed; reconnect checks will keep trying.')
+      })
+      if (config.connection.autoConnect) {
+        connection.connectBot().catch(error => {
+          logger.warn('bot', `Auto-connect failed: ${error.message}`)
+        })
+      }
+    }
+  }
+}
+
+if (require.main === module) {
+  const bot = createBot()
+  bot.start().catch(error => {
+    console.error(`Fatal: ${error.message}`)
+    process.exitCode = 1
+  })
+  process.on('SIGINT', () => {
+    bot.safety.emergencyStop('Stopped with Ctrl+C')
+    bot.updater.stop()
+    process.exit(0)
+  })
+}
+
+module.exports = { createBot }

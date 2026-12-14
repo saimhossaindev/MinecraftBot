@@ -1,0 +1,45 @@
+{
+  "ai": {
+    "decisionIntervalSeconds": 20,
+    "openRouterModel": "",
+    "provider": "deterministic"
+  },
+  "bot": {
+    "objective": "Start a survival adventure",
+    "owner": "YOUR_MINECRAFT_USERNAME",
+    "username": "KitBot",
+    "viewDistance": 8
+  },
+  "connection": {
+    "autoReconnect": true,
+    "reconnectBaseSeconds": 10,
+    "reconnectMaxSeconds": 300,
+    "autoConnect": false
+  },
+  "dashboard": {
+    "enabled": true,
+    "host": "127.0.0.1",
+    "port": 8787
+  },
+  "server": {
+    "auth": "offline",
+    "host": "play.jartexnetwork.com",
+    "port": 25565,
+    "profileName": "default",
+    "protocolVersion": 767
+  },
+  "survival": {
+    "avoidNightTravel": true,
+    "lowFood": 6,
+    "lowHealth": 6,
+    "retreatHealth": 8
+  },
+  "update": {
+    "autoApply": true,
+    "channel": "stable",
+    "checkIntervalHours": 6,
+    "enabled": true,
+    "keepBackups": 3,
+    "manifestUrl": "https://raw.githubusercontent.com/saimhossaindev/MinecraftBot/main/update-manifest.json"
+  }
+}

@@ -1,0 +1,19 @@
+{
+  "description": "Autonomous Minecraft AI player built from scratch in pure Node.js. No Mineflayer, no runtime dependencies.",
+  "engines": {
+    "node": ">=20"
+  },
+  "license": "MIT",
+  "main": "src/index.js",
+  "name": "kit-minecraft-ai",
+  "scripts": {
+    "check-update": "node src/updater-cli.js check",
+    "dashboard": "node src/index.js --dashboard-only",
+    "rollback": "node src/updater-cli.js rollback",
+    "start": "node src/index.js",
+    "test": "node test/run-tests.js",
+    "update": "node src/updater-cli.js apply"
+  },
+  "type": "commonjs",
+  "version": "0.4.0"
+}

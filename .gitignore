@@ -1,0 +1,7 @@
+node_modules/
+data/
+logs/
+.backup/
+.env
+config.local.json
+*.zip
