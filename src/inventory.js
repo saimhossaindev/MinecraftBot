@@ -476,7 +476,7 @@ class Inventory {
     const counts = this.countsByName()
     const equipment = this.equipment()
     const describe = item => item
-      ? { name: item.name, count: item.count, durabilityLeft: item.durabilityLeft, customName: item.customName }
+      ? { name: item.name, count: item.count, durabilityLeft: item.durabilityLeft, maxDamage: item.maxDamage, customName: item.customName }
       : null
     return {
       known: this.known,
@@ -486,6 +486,7 @@ class Inventory {
       items: Object.entries(counts)
         .map(([name, count]) => ({ name, count }))
         .sort((a, b) => b.count - a.count),
+      slots: this.slots.map(describe),
       emptySlots: this.emptySlotCount(),
       full: this.isFull(),
       openWindow: this.openWindow

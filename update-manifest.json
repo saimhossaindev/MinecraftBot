@@ -1,7 +1,7 @@
 {
-  "version": "1.1.1",
-  "url": "https://github.com/saimhossaindev/MinecraftBot/releases/download/v1.1.1/kit-minecraft-ai-v1.1.1.zip",
-  "sha256": "5c7e4a5afd7a529a16f347c16d43bdbffa96ecefd6034e7fc5daae714deb56d0",
-  "notes": "v1.1.1: fix auto-detect for Paper/Purpur protocol -1 (parse version name + probe), old-slot NBT named root.",
+  "version": "1.2.0",
+  "url": "https://github.com/saimhossaindev/MinecraftBot/releases/download/v1.2.0/kit-minecraft-ai-v1.2.0.zip",
+  "sha256": "5ab5ad480d596f1766c8c6d235b175c4c5b3a4d076a9c399f251ddf15fc059d7",
+  "notes": "v1.2.0: dashboard redesign - compact layout, inventory grid with item images, armor row, health/food bars, more bot details, world map.",
   "channel": "stable"
 }

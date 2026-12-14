@@ -13,8 +13,8 @@ const DASHBOARD_HTML = `<!doctype html>
   body { margin:0; font-family: system-ui, Segoe UI, Roboto, sans-serif; background:var(--bg); color:var(--text); }
   header { padding:20px 24px 8px; display:flex; flex-wrap:wrap; gap:12px; align-items:baseline; }
   h1 { font-size:22px; margin:0; } .sub { color:var(--muted); font-size:14px; }
-  main { padding:16px 24px 32px; display:grid; grid-template-columns:repeat(auto-fit,minmax(280px,1fr)); gap:16px; }
-  .card { background:var(--card); border:1px solid var(--line); border-radius:14px; padding:16px; }
+  main { padding:12px 16px 24px; columns:340px; column-gap:14px; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:14px; padding:14px; margin:0 0 14px; break-inside:avoid; }
   .card h2 { font-size:14px; text-transform:uppercase; letter-spacing:.08em; color:var(--muted); margin:0 0 12px; }
   .row { display:flex; justify-content:space-between; gap:12px; padding:4px 0; font-size:14px; }
   .row span:first-child { color:var(--muted); }
@@ -29,6 +29,17 @@ const DASHBOARD_HTML = `<!doctype html>
   #login h2 { margin:0 0 8px; font-size:20px; } #login p { color:var(--muted); font-size:14px; }
   #loginError { color:var(--danger); font-size:14px; min-height:20px; }
   #btnLogout { margin-left:auto; }
+  .bar { height:12px; background:#0f1411; border:1px solid var(--line); border-radius:6px; overflow:hidden; margin:4px 0 8px; }
+  .bar > div { height:100%; transition:width .4s; }
+  .invGrid { display:grid; grid-template-columns:repeat(9,1fr); gap:4px; margin-top:8px; }
+  .slot { position:relative; aspect-ratio:1; background:#0f1411; border:1px solid var(--line); border-radius:6px; display:flex; align-items:center; justify-content:center; }
+  .slot.held { border-color:var(--accent); box-shadow:0 0 0 1px var(--accent); }
+  .slot img { width:82%; height:82%; image-rendering:pixelated; }
+  .slot .count { position:absolute; right:3px; bottom:1px; font-size:11px; font-weight:700; text-shadow:1px 1px 0 #000; }
+  .slot .dur { position:absolute; left:3px; right:3px; bottom:2px; height:3px; background:#333; border-radius:2px; }
+  .slot .dur > div { height:100%; background:#7ee787; border-radius:2px; }
+  .equipRow { display:grid; grid-template-columns:repeat(5,1fr); gap:4px; margin-top:8px; }
+  .equipRow .slot::after { content:attr(data-label); position:absolute; top:1px; left:3px; font-size:9px; color:var(--muted); }
 </style>
 </head>
 <body>
@@ -111,7 +122,7 @@ const DASHBOARD_HTML = `<!doctype html>
     <div class="buttons"><button id="btnChat">Send chat</button></div>
     <p class="sub" id="controlResult"></p>
   </section>
-  <section class="card"><h2>Inventory</h2><div id="inventory"></div></section>
+  <section class="card"><h2>Inventory</h2><div id="inventory"></div><div class="equipRow" id="equipment"></div><div class="invGrid" id="invGrid"></div></section>
   <section class="card"><h2>World around bot</h2><div id="world"></div></section>
   <section class="card"><h2>Memory</h2><div id="memory"></div></section>
   <section class="card"><h2>World map (bot in center)</h2><canvas id="map" width="330" height="330" style="width:100%;image-rendering:pixelated;border-radius:8px"></canvas><p class="sub" id="mapInfo"></p></section>
@@ -122,6 +133,7 @@ const DASHBOARD_HTML = `<!doctype html>
 </main>
 <script>
 function el(id) { return document.getElementById(id) }
+function iconFallback(img) { img.onerror = null; img.src = img.getAttribute('data-fallback') }
 function esc(v) { return String(v == null ? '-' : v).replace(/&/g,'&amp;').replace(/</g,'&lt;') }
 function row(k, v) { return '<div class="row"><span>' + esc(k) + '</span><strong>' + esc(v) + '</strong></div>' }
 function render(s) {
@@ -133,10 +145,20 @@ function render(s) {
     row('Players', s.connection.players ? s.connection.players.online + '/' + s.connection.players.max : null) +
     row('Latency', s.connection.latencyMs != null ? s.connection.latencyMs + ' ms' : null) +
     row('MOTD', (s.connection.motd || '').slice(0, 90))
+  var botSnap = s.connection.bot || {}
+  var hearts = s.situation.health != null ? Math.max(0, Math.min(100, s.situation.health * 5)) : 0
+  var hunger = s.situation.food != null ? Math.max(0, Math.min(100, s.situation.food * 5)) : 0
   el('bot').innerHTML =
     row('Safety', s.safety.state + (s.safety.reason ? ' (' + s.safety.reason + ')' : '')) +
     row('Health', s.situation.health != null ? s.situation.health + '/20' : 'not in game yet') +
+    '<div class="bar"><div style="width:' + hearts + '%;background:#e5484d"></div></div>' +
     row('Food', s.situation.food != null ? s.situation.food + '/20' : 'not in game yet') +
+    '<div class="bar"><div style="width:' + hunger + '%;background:#e8a13d"></div></div>' +
+    row('XP level', botSnap.experience ? botSnap.experience.level : null) +
+    row('Game mode', ['survival','creative','adventure','spectator'][botSnap.gameMode] || botSnap.gameMode) +
+    row('Time of day', botSnap.timeOfDay != null ? botSnap.timeOfDay + (botSnap.timeOfDay > 13000 && botSnap.timeOfDay < 23000 ? ' (night)' : ' (day)') : null) +
+    row('Held item', botSnap.inventory && botSnap.inventory.heldItem ? botSnap.inventory.heldItem.name : 'empty hand') +
+    row('Autonomy', s.autonomy && s.autonomy.enabled ? 'ON - playing by itself' : 'OFF') +
     row('Threat level', s.situation.threatLevel) +
     row('Position', s.situation.position ? Math.round(s.situation.position.x) + ', ' + Math.round(s.situation.position.y) + ', ' + Math.round(s.situation.position.z) : null) +
     row('Chunks loaded', s.situation.chunkCount) +
@@ -151,13 +173,39 @@ function render(s) {
   el('plan').innerHTML = '<strong>' + esc(s.plan.objective) + '</strong>' +
     '<p class="sub">' + esc(s.plan.explanation) + '</p><ul>' + items + '</ul>'
   var inv = s.connection.bot && s.connection.bot.inventory
-  el('inventory').innerHTML = inv && inv.known
-    ? row('Held item', inv.heldItem ? inv.heldItem.name + ' x' + inv.heldItem.count : 'empty hand') +
-      row('Empty slots', inv.emptySlots) +
-      (inv.items.length
-        ? '<ul>' + inv.items.slice(0, 18).map(function (i) { return '<li>' + esc(i.name) + ' x' + i.count + '</li>' }).join('') + '</ul>'
-        : '<p class="sub">Inventory is empty.</p>')
-    : '<p class="sub">Not in game yet.</p>'
+  function itemIcon(name) {
+    var base = 'https://raw.githubusercontent.com/InventivetalentDev/minecraft-assets/1.20.1/assets/minecraft/textures/'
+    return '<img alt="" src="' + base + 'item/' + name + '.png" data-fallback="' + base + 'block/' + name + '.png" onerror="iconFallback(this)">'
+  }
+  function slotHtml(item, held, label) {
+    if (!item || !item.name) return '<div class="slot"' + (label ? ' data-label="' + label + '"' : '') + '></div>'
+    var dur = item.durabilityLeft != null && item.maxDamage
+      ? '<div class="dur"><div style="width:' + Math.round(item.durabilityLeft / item.maxDamage * 100) + '%"></div></div>' : ''
+    return '<div class="slot' + (held ? ' held' : '') + '"' + (label ? ' data-label="' + label + '"' : '') +
+      ' title="' + esc(item.name) + ' x' + item.count + '">' + itemIcon(item.name) +
+      (item.count > 1 ? '<span class="count">' + item.count + '</span>' : '') + dur + '</div>'
+  }
+  if (inv && inv.known && inv.slots) {
+    el('inventory').innerHTML =
+      row('Held item', inv.heldItem ? inv.heldItem.name + ' x' + inv.heldItem.count : 'empty hand') +
+      row('Empty slots', inv.emptySlots + ' / 36') +
+      row('Total items', inv.items.reduce(function (a, i) { return a + i.count }, 0))
+    var eq = inv.equipment || {}
+    el('equipment').innerHTML =
+      slotHtml(eq.helmet, false, 'head') + slotHtml(eq.chestplate, false, 'chest') +
+      slotHtml(eq.leggings, false, 'legs') + slotHtml(eq.boots, false, 'feet') +
+      slotHtml(eq.offhand, false, 'offhand')
+    var order = []
+    for (var i = 9; i <= 35; i++) order.push(i)
+    for (var j = 36; j <= 44; j++) order.push(j)
+    el('invGrid').innerHTML = order.map(function (idx) {
+      return slotHtml(inv.slots[idx], idx === 36 + inv.heldSlot)
+    }).join('')
+  } else {
+    el('inventory').innerHTML = '<p class="sub">Not in game yet.</p>'
+    el('equipment').innerHTML = ''
+    el('invGrid').innerHTML = ''
+  }
   var world = s.connection.bot && s.connection.bot.world
   el('world').innerHTML = world
     ? row('Block below', world.blockBelow && world.blockBelow.name) +
