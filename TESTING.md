@@ -76,3 +76,13 @@ is called done.
   food 15 -> 20 (bread consumed). Bugs found/fixed: missing packed-position
   builder, wrong-tool break time for wood, drop pickup pathing to floating
   drop height.
+
+- **Phase 6 in-game verification (2026-12-14)**: same local 1.21.1 server.
+  From 6 oak logs the bot crafted planks/sticks/table and a wooden pickaxe,
+  mined 11 stone and crafted the full stone tool set (pickaxe/axe/sword/
+  shovel), mined more cobblestone to craft+place a furnace, smelted 8 raw
+  iron into 8 iron ingots with 1 coal, crafted an iron pickaxe and iron
+  helmet, and equipped the helmet. Bugs found/fixed: ContainerID is a
+  signed byte on protocol 767 (not VarInt), intermediate crafting eating
+  counted ingredients, crafting-table cost not counted, furnace cobble
+  shortage now mines stone first.

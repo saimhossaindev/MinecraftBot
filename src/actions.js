@@ -76,7 +76,7 @@ class Actions {
 
     const click = slot => {
       client.sendPacket(S.windowClick, Buffer.concat([
-        build.varint(0), // window id
+        build.i8(0), // window id (signed byte on protocol 767)
         build.varint(inventory.stateId),
         build.i16(slot),
         build.i8(0), // left button

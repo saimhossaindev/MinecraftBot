@@ -673,6 +673,19 @@ async function main () {
     assert.strictEqual(breakTicks('wheat', null), 1)
   })
 
+  await test('Recipes: needs, grid fit, smelting table', () => {
+    const { recipeFor, ingredientNeeds, fitsInventoryGrid, SMELTING } = require('../src/recipes')
+    const pickaxe = recipeFor('stone_pickaxe')
+    assert.strictEqual(fitsInventoryGrid(pickaxe), false)
+    assert.strictEqual(fitsInventoryGrid(recipeFor('crafting_table')), true)
+    assert.strictEqual(fitsInventoryGrid(recipeFor('stick')), true)
+    const needs = ingredientNeeds(pickaxe)
+    assert.strictEqual(needs.find(n => n.names.includes('cobblestone')).count, 3)
+    assert.strictEqual(needs.find(n => n.names.includes('stick')).count, 2)
+    assert.strictEqual(recipeFor('oak_planks').count, 4)
+    assert.strictEqual(SMELTING.raw_iron.output, 'iron_ingot')
+  })
+
   console.log(`\n${passed} tests passed${process.exitCode ? ' (with failures above)' : ''}`)
 }
 

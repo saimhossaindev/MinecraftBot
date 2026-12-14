@@ -15,6 +15,7 @@ const { Pathfinder } = require('../pathfinder')
 const { Navigator } = require('../navigator')
 const { Actions } = require('../actions')
 const { Collector } = require('../collector')
+const { Crafter } = require('../crafter')
 
 /**
  * Minecraft Java client protocol, built from scratch.
@@ -92,6 +93,7 @@ class MinecraftClient extends EventEmitter {
     this.navigator = new Navigator({ client: this, logger: this.logger })
     this.actions = new Actions({ client: this, logger: this.logger })
     this.collector = new Collector({ client: this, logger: this.logger })
+    this.crafter = new Crafter({ client: this, logger: this.logger })
     this.movementTimer = null
     this.lastSprint = false
     this.lastSneak = false
@@ -545,6 +547,11 @@ class MinecraftClient extends EventEmitter {
 
   // ---------------- Play state ----------------
 
+  readContainerId (reader) {
+    // ContainerID was a signed byte before 1.21.2, a VarInt after.
+    return this.protocolVersion >= 774 ? reader.varint() : reader.i8()
+  }
+
   handlePlayPacket (id, payload) {
     const reader = new PacketReader2(payload)
     const C = this.version.play.client
@@ -734,7 +741,7 @@ class MinecraftClient extends EventEmitter {
       }
       case C.windowItems: {
         try {
-          const windowId = reader.varint()
+          const windowId = this.readContainerId(reader)
           const stateId = reader.varint()
           const count = reader.varint()
           const items = []
@@ -749,19 +756,19 @@ class MinecraftClient extends EventEmitter {
       }
       case C.setSlot: {
         try {
-          const windowId = reader.varint()
+          const windowId = this.readContainerId(reader)
           const stateId = reader.varint()
           const slotIndex = reader.buffer.readInt16BE(reader.offset); reader.offset += 2
           const item = readSlot(reader, payload, this.registry)
           this.inventory.setSlot(windowId, stateId, slotIndex, item)
           this.emit('inventory', this.inventory.summary())
         } catch (error) {
-          this.log('warn', `Set slot parse failed: ${error.message}`)
+          this.log('warn', `Set slot parse failed: ${error.message} payload=${payload.toString('hex')}`)
         }
         break
       }
       case C.openWindow: {
-        const windowId = reader.varint()
+        const windowId = this.readContainerId(reader)
         const type = reader.varint()
         const { value } = readNbt(payload, reader.offset)
         this.inventory.openWindow = {
@@ -771,7 +778,7 @@ class MinecraftClient extends EventEmitter {
         break
       }
       case C.closeWindow: {
-        const windowId = reader.varint()
+        const windowId = this.readContainerId(reader)
         if (this.inventory.openWindow?.id === windowId) this.inventory.openWindow = null
         this.emit('window-close', { windowId })
         break
@@ -1057,6 +1064,7 @@ class MinecraftClient extends EventEmitter {
       abilities: this.abilities,
       navigator: this.navigator.status(),
       collector: this.collector.status(),
+      crafter: this.crafter.status(),
       onGround: this.physics.onGround,
       inventory: this.inventory.summary(),
       world: this.world.summary(this.position)

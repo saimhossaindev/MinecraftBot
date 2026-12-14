@@ -84,6 +84,36 @@ function createBot ({ configPath, dataDir } = {}) {
     if (!eaten) throw new Error('No food in inventory')
     return { eaten }
   })
+  scheduler.register('gather_wood', async () => {
+    const result = await requireInGame().collector.collectWood(8)
+    if (result.collected === 0) throw new Error(result.reason)
+    return result
+  })
+  scheduler.register('eat', async () => {
+    const eaten = await requireInGame().actions.eat()
+    if (!eaten) throw new Error('No food in inventory')
+    return { eaten }
+  })
+  scheduler.register('craft_basics', async () => {
+    const client = requireInGame()
+    await client.crafter.ensureItem('crafting_table', 1)
+    return { inventory: client.inventory.summary().items }
+  })
+  scheduler.register('craft_tool', async () => requireInGame().crafter.upgradeEquipment())
+  scheduler.register('craft_armor', async () => {
+    const client = requireInGame()
+    const equipped = await client.crafter.equipArmor()
+    return { equipped }
+  })
+  scheduler.register('smelt', async () => {
+    const client = requireInGame()
+    const input = client.inventory.countOf('raw_iron') > 0 ? 'raw_iron' : 'iron_ore'
+    const count = Math.min(client.inventory.countOf(input), 8)
+    if (count === 0) throw new Error('No iron to smelt')
+    const result = await client.crafter.smelt(input, count)
+    await client.crafter.ensureItem('iron_pickaxe', 1).catch(() => null)
+    return result
+  })
   scheduler.register('connect', async () => connection.connectBot())
   scheduler.register('observe_world', async () => {
     const client = requireInGame()
@@ -149,12 +179,33 @@ function createBot ({ configPath, dataDir } = {}) {
         connection.client.collector.gatherFood({ count: 3 })
           .then(r => reply(`Got ${r.collected} meat. ${r.reason === 'done' ? '' : r.reason}`))
           .catch(error => reply(`Food failed: ${error.message}`))
+      } else if (lower.startsWith('craft ')) {
+        const parts = lower.split(/\s+/)
+        const item = parts[1]
+        const count = Number(parts[2]) || 1
+        reply(`Crafting ${count} ${item}.`)
+        connection.client.crafter.craft(item, count)
+          .then(r => reply(`Crafted ${r.made} ${r.item}. Total ${r.total}.`))
+          .catch(error => reply(`Craft failed: ${error.message}`))
+      } else if (lower.startsWith('smelt ')) {
+        const parts = lower.split(/\s+/)
+        const item = parts[1]
+        const count = Number(parts[2]) || 1
+        reply(`Smelting ${count} ${item}.`)
+        connection.client.crafter.smelt(item, count)
+          .then(r => reply(`Smelted ${r.made} ${r.output}.`))
+          .catch(error => reply(`Smelt failed: ${error.message}`))
+      } else if (lower === 'upgrade' || lower === 'upgrade equipment' || lower === 'craft tools') {
+        reply('Upgrading equipment.')
+        connection.client.crafter.upgradeEquipment()
+          .then(r => reply(`Upgraded: ${r.upgraded.join(', ') || 'nothing new'}.`))
+          .catch(error => reply(`Upgrade failed: ${error.message}`))
       } else if (lower === 'eat') {
         connection.client.actions.eat()
           .then(name => reply(name ? `Ate ${name}.` : 'No food in my inventory.'))
           .catch(error => reply(`Eat failed: ${error.message}`))
       } else if (lower === 'help') {
-        reply('Commands: come, follow, stop, goto x y z, collect wood, mine stone, get food, eat, pos, health, inventory')
+        reply('Commands: come, follow, stop, goto x y z, collect wood, mine stone, get food, craft <item> [n], smelt <item> [n], upgrade, eat, pos, health, inventory')
       }
     } catch (error) {
       reply(`Error: ${error.message}`)
@@ -254,6 +305,17 @@ function createBot ({ configPath, dataDir } = {}) {
         return { collecting: 'food' }
       case 'eat':
         return { eaten: await requireInGame().actions.eat() }
+      case 'craft': {
+        const item = String(value || '').trim()
+        if (!item) throw new Error('Item name required')
+        requireInGame().crafter.craft(item, 1)
+          .catch(error => logger.warn('crafter', `Craft ${item} failed: ${error.message}`))
+        return { crafting: item }
+      }
+      case 'upgrade-equipment':
+        requireInGame().crafter.upgradeEquipment()
+          .catch(error => logger.warn('crafter', `Upgrade failed: ${error.message}`))
+        return { upgrading: true }
       case 'run-plan': {
         const planNow = replan('owner requested')
         const task = planNow.tasks[0]

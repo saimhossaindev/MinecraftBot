@@ -219,6 +219,12 @@ class Navigator extends EventEmitter {
     if (!waypoint) {
       // Path exhausted: replan if not at the goal yet.
       if (this.mode === 'goto' && distanceToGoal > this.goalRadius) {
+        // Direct escape attempt (e.g. standing in a dug pit): face the goal,
+        // walk and jump. The replan below still bounds total attempts.
+        physics.lookAt({ x: target.x, y: position.y + 1.62, z: target.z })
+        physics.pitch = 0
+        physics.controls.forward = true
+        physics.controls.jump = true
         this.replans += 1
         if (this.replans > 8) {
           this.finish(new Error('Path ended before reaching the goal'))

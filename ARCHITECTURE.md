@@ -29,6 +29,7 @@ job and a small interface; `src/index.js` wires them together.
 | Navigator | `src/navigator.js` | Waypoint following, goto/follow, stuck detection + replan |
 | Actions | `src/actions.js`, `src/block-data.js` | Dig/place/equip/attack/eat/drop pickup; hardness + tool rules |
 | Collector | `src/collector.js` | Wood/stone/food jobs with inventory verification |
+| Crafter | `src/crafter.js`, `src/recipes.js` | Recursive crafting, station use, smelting, armor, equipment progression |
 | ZIP | `src/zip.js` | From-scratch ZIP reader (store/deflate, CRC32) |
 | Updater | `src/updater.js` | Manifest check, SHA-256 verify, backup, apply, self-test, rollback, auto-apply gate |
 | Dashboard | `src/dashboard/server.js`, `page.js` | Localhost HTTP API + SSE live state + owner controls |

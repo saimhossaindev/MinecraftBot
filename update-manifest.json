@@ -1,7 +1,7 @@
 {
-  "version": "0.5.0",
-  "url": "https://github.com/saimhossaindev/MinecraftBot/releases/download/v0.5.0/kit-minecraft-ai-v0.5.0.zip",
-  "sha256": "8017453a6a59a2a443cacf6207e31ac9b68928172b6f13400db604dffebd3b94",
-  "notes": "Phase 5: resource collection. Dig/place/equip/eat, collect wood, mine stone, hunt food, owner commands, planner handlers.",
+  "version": "0.6.0",
+  "url": "https://github.com/saimhossaindev/MinecraftBot/releases/download/v0.6.0/kit-minecraft-ai-v0.6.0.zip",
+  "sha256": "ecc3b835632703aaf4c502e38207888256bc7c4b5ab771e66f7fcb8d06aa59b2",
+  "notes": "Phase 6: crafting + equipment. Recursive recipes, crafting table/furnace, smelting, armor, wooden->stone->iron progression.",
   "channel": "stable"
 }
