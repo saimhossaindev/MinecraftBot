@@ -78,6 +78,7 @@ class Collector {
       name === 'stone' ? ['stone', 'cobblestone'] : [name]))]
     const startDropCount = this.inventoryCount(dropNames)
     let broken = 0
+    let exploreLegs = 0
     try {
       while (this.inventoryCount(dropNames) - startDropCount < count) {
         const targets = client.world.findBlocks({
@@ -85,7 +86,20 @@ class Collector {
           radius: searchRadius, yRadius: 16, limit: 8
         })
         if (targets.length === 0) {
-          return { collected: this.inventoryCount(dropNames) - startDropCount, reason: `No ${names[0]} found within ${searchRadius} blocks` }
+          if (exploreLegs >= 4) {
+            return { collected: this.inventoryCount(dropNames) - startDropCount, reason: `No ${names[0]} found after exploring 4 areas` }
+          }
+          exploreLegs += 1
+          const angle = (exploreLegs * 1.7) + Math.random()
+          const target = {
+            x: client.physics.position.x + Math.cos(angle) * 40,
+            y: client.physics.position.y,
+            z: client.physics.position.z + Math.sin(angle) * 40
+          }
+          this.logger?.info('collector',
+            `No ${names[0]} within ${searchRadius} blocks; exploring leg ${exploreLegs}/4`)
+          await client.goto(target, { radius: 3, timeoutMs: 60000 }).catch(() => null)
+          continue
         }
         let progressed = false
         for (const target of targets) {
@@ -129,6 +143,30 @@ class Collector {
     })
   }
 
+  /** Harvest nearby food blocks: sweet berries, crops, melons, apples from leaves. */
+  async harvestFoodBlocks () {
+    const client = this.client
+    const names = ['sweet_berry_bush', 'wheat', 'carrots', 'potatoes', 'beetroots', 'melon']
+    let harvested = 0
+    for (let attempt = 0; attempt < 6; attempt++) {
+      const blocks = client.world.findBlocks({
+        names, center: client.physics.position, radius: 24, yRadius: 8, limit: 1
+      })
+      if (!blocks.length) break
+      const block = blocks[0]
+      try {
+        if (client.actions.distanceToBlock(block) > 4.5) {
+          const reached = await this.gotoBlockReach(block)
+          if (!reached) break
+        }
+        if (await client.actions.digBlock(block)) harvested += 1
+        else break
+      } catch { break }
+    }
+    if (harvested) await client.actions.collectDrops({ radius: 8, timeoutMs: 6000 })
+    return harvested
+  }
+
   /**
    * Gather food: hunt passive animals, collect the meat.
    * Returns { collected, reason } counting raw/cooked meat gained.
@@ -141,6 +179,9 @@ class Collector {
     const meatNames = ['beef', 'porkchop', 'chicken', 'mutton', 'rabbit',
       'cooked_beef', 'cooked_porkchop', 'cooked_chicken', 'cooked_mutton', 'cooked_rabbit']
     const startCount = this.inventoryCount(meatNames)
+    const foodCount = () => this.inventoryCount([...meatNames, 'sweet_berries', 'bread', 'apple', 'carrot', 'potato', 'baked_potato', 'beetroot', 'melon_slice', 'cookie', 'pumpkin_pie'])
+    const startFood = foodCount()
+    let exploreLegs = 0
     try {
       while (this.inventoryCount(meatNames) - startCount < count) {
         const animals = client.world.nearestEntities(client.physics.position, {
@@ -148,7 +189,26 @@ class Collector {
           filter: entity => FOOD_ANIMALS.includes(entity.name)
         })
         if (animals.length === 0) {
-          return { collected: this.inventoryCount(meatNames) - startCount, reason: 'No food animals nearby' }
+          // No animals here: try crops/berries, then explore instead of
+          // standing idle. Each leg walks ~40 blocks in a new direction.
+          const harvested = await this.harvestFoodBlocks()
+          if (foodCount() > startFood) {
+            return { collected: foodCount() - startFood, reason: 'harvested crops/berries' }
+          }
+          if (exploreLegs >= 4) {
+            return { collected: foodCount() - startFood, reason: 'No food animals or crops found after exploring 4 areas' }
+          }
+          exploreLegs += 1
+          const angle = (exploreLegs * 1.7) + Math.random()
+          const target = {
+            x: client.physics.position.x + Math.cos(angle) * 40,
+            y: client.physics.position.y,
+            z: client.physics.position.z + Math.sin(angle) * 40
+          }
+          this.logger?.info('collector',
+            `No food animals nearby; exploring leg ${exploreLegs}/4 toward ${Math.round(target.x)}, ${Math.round(target.z)}`)
+          await client.goto(target, { radius: 3, timeoutMs: 60000 }).catch(() => null)
+          continue
         }
         const animal = animals[0]
         // Chase and attack until it dies or escapes.

@@ -11,6 +11,7 @@
  */
 
 const sleep = ms => new Promise(resolve => setTimeout(resolve, ms))
+const summary0 = results => results.map(r => `${r.type}:${r.ok ? 'ok' : 'fail'}`).join(' ')
 
 const SURVIVAL_OBJECTIVES = /survive|escape|avoid combat|obtain and eat|connect/i
 
@@ -32,6 +33,8 @@ class Autonomy {
     this.lastCycleAt = null
     this.lastError = null
     this.history = []
+    this.stuckCount = 0
+    this.lastObjective = null
   }
 
   status () {
@@ -42,6 +45,7 @@ class Autonomy {
       tasksRun: this.tasksRun,
       lastCycleAt: this.lastCycleAt,
       lastError: this.lastError,
+      stuckCount: this.stuckCount,
       history: this.history.slice(-10)
     }
   }
@@ -102,7 +106,7 @@ class Autonomy {
     let tasks = currentPlan.tasks.slice(0, this.config.maxTasksPerRun || 5)
 
     // Optional AI advice: only outside survival emergencies, only real tasks.
-    if (this.ai?.enabled && !SURVIVAL_OBJECTIVES.test(currentPlan.objective)) {
+    if (this.ai?.enabled && (!SURVIVAL_OBJECTIVES.test(currentPlan.objective) || this.stuckCount >= 1)) {
       try {
         const advice = await this.ai.advise({
           situation,
@@ -113,7 +117,7 @@ class Autonomy {
           this.scheduler.handlers.has(advice.task) &&
           !tasks.some(t => t.type === advice.task)) {
           this.logger?.info('autonomy',
-            `AI suggests ${advice.task}: ${advice.suggestion} — adding after plan tasks`)
+            `AI ${this.stuckCount >= 1 ? 'unstick ' : ''}suggests ${advice.task}: ${advice.suggestion} — adding after plan tasks`)
           tasks = [...tasks, {
             type: advice.task,
             title: `AI suggestion: ${advice.suggestion}`,
@@ -128,8 +132,27 @@ class Autonomy {
     }
 
     this.scheduler.enqueue(tasks)
-    const results = await this.scheduler.runQueue({}, { maxRetries: 0 })
+    let results = await this.scheduler.runQueue({}, { maxRetries: 0 })
     this.tasksRun += results.length
+    const allFailed = results.length > 0 && results.every(r => !r.ok)
+    if (allFailed && currentPlan.objective === this.lastObjective) this.stuckCount += 1
+    else if (!allFailed) this.stuckCount = 0
+    this.lastObjective = currentPlan.objective
+    if (allFailed) {
+      // Never stand idle: explore a new area so the next cycle sees new
+      // animals/trees/ores, and let AI advice lead the next cycle.
+      this.logger?.warn('autonomy',
+        `All tasks failed (${summary0(results)}); stuck x${this.stuckCount}. Exploring a new area instead of idling.`)
+      if (this.scheduler.handlers.has('explore')) {
+        this.scheduler.enqueue([{
+          type: 'explore', title: 'Explore to unstick', actions: [],
+          timeoutSeconds: 300, recovery: 'Re-observe and replan'
+        }])
+        const extra = await this.scheduler.runQueue({}, { maxRetries: 0 })
+        results = [...results, ...extra]
+        this.tasksRun += extra.length
+      }
+    }
     const summary = results.map(r => `${r.type}:${r.ok ? 'ok' : 'fail'}`).join(' ')
     this.history.push({ cycle: this.cycles, objective: currentPlan.objective, summary, at: this.lastCycleAt })
     this.logger?.info('autonomy', `Cycle ${this.cycles} done: ${summary || 'no tasks'}`)
