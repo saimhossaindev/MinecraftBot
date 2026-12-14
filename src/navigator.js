@@ -47,9 +47,13 @@ class Navigator extends EventEmitter {
     this.path = result.path
     this.waypointIndex = this.path.length > 1 ? 1 : 0
     this.lastReplanAt = Date.now()
-    this.logger?.info('navigator',
-      `Path to ${Math.floor(goal.x)},${Math.floor(goal.y)},${Math.floor(goal.z)}: ` +
-      `${result.path.length} waypoints, visited ${result.visited}${result.complete ? '' : ' (partial, will replan)'}`)
+    const logKey = `${Math.floor(goal.x)},${Math.floor(goal.y)},${Math.floor(goal.z)}:${result.path.length}:${result.complete}`
+    if (logKey !== this.lastPathLogKey) {
+      this.lastPathLogKey = logKey
+      this.logger?.info('navigator',
+        `Path to ${Math.floor(goal.x)},${Math.floor(goal.y)},${Math.floor(goal.z)}: ` +
+        `${result.path.length} waypoints, visited ${result.visited}${result.complete ? '' : ' (partial, will replan)'}`)
+    }
     return result
   }
 
@@ -191,16 +195,28 @@ class Navigator extends EventEmitter {
       this.lastProgressAt = Date.now()
       if (moved < 0.25) {
         this.replans += 1
-        this.logger?.warn('navigator', `Stuck, replanning (${this.replans})`)
-        if (this.replans > 5 && this.mode === 'goto') {
-          this.finish(new Error('Stuck: could not make progress after replanning'))
+        if (this.replans === 1 || this.replans % 3 === 0) {
+          this.logger?.warn('navigator', `Stuck, escaping (${this.replans})`)
+        }
+        if (this.replans > 8 && this.mode === 'goto') {
+          this.finish(new Error('Stuck: could not make progress after escaping'))
           return
         }
+        // Escape like a player: face goal, sprint, jump, strafe alternating.
+        physics.lookAt({ x: target.x, y: position.y + 1.62, z: target.z })
+        physics.pitch = 0
+        physics.controls.forward = true
         physics.controls.jump = true
+        physics.controls.left = this.replans % 2 === 0
+        physics.controls.right = this.replans % 2 === 1
+        this.escapeUntil = Date.now() + 1200
         this.planTo(target, this.goalRadius)
       }
     }
 
+    if (this.escapeUntil && Date.now() < this.escapeUntil) return
+    physics.controls.left = false
+    physics.controls.right = false
     // Current waypoint.
     let waypoint = this.path[this.waypointIndex]
     while (waypoint) {
