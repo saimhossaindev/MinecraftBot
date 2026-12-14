@@ -1,7 +1,7 @@
 {
-  "version": "0.6.0",
-  "url": "https://github.com/saimhossaindev/MinecraftBot/releases/download/v0.6.0/kit-minecraft-ai-v0.6.0.zip",
-  "sha256": "ecc3b835632703aaf4c502e38207888256bc7c4b5ab771e66f7fcb8d06aa59b2",
-  "notes": "Phase 6: crafting + equipment. Recursive recipes, crafting table/furnace, smelting, armor, wooden->stone->iron progression.",
+  "version": "0.7.0",
+  "url": "https://github.com/saimhossaindev/MinecraftBot/releases/download/v0.7.0/kit-minecraft-ai-v0.7.0.zip",
+  "sha256": "e4fb116c365039fdac4a269c84549cc2a37241c0f97a3ebf2109bd7f1da28693",
+  "notes": "Phase 7: autonomous mining. Ore veins, staircase, strip mine, torches, lava safety, return home.",
   "channel": "stable"
 }

@@ -12,8 +12,8 @@ behaviour must be tested on a controlled local server before it is claimed.
 | 4 | Movement & physics: position/velocity, collision, own A* pathfinding, follow/come/stop | **Done (v0.4.0)** — verified in game (goto, step jump, wall-with-gap route, follow); Railway-ready + GitHub repo |
 | 5 | Resource collection: wood/stone/food gathering, block breaking/placing, drops | **Done (v0.5.0)** — verified in game (logs, cobblestone, placement, hunt, eat) |
 | 6 | Crafting & equipment: recipes, crafting table/furnace use, tool progression | **Done (v0.6.0)** — verified in game (logs→wooden pickaxe→stone set→smelted iron→iron pickaxe/helmet worn) |
-| 7 | Autonomous mining: ore detection, tool choice, torches, lava safety, return to base | Next |
-| 8 | Survival & combat: eating, shelter, threat response, weapon/shield, retreat | Planned |
+| 7 | Autonomous mining: ore detection, tool choice, torches, lava safety, return to base | **Done (v0.7.0)** — verified in game (iron vein, lava refusal, staircase, strip mine, return home) |
+| 8 | Survival & combat: eating, shelter, threat response, weapon/shield, retreat | Next |
 | 9 | AI strategic planning: optional OpenRouter adapter suggesting objectives inside deterministic guardrails | Planned |
 | 10 | Memory upgrade: SQLite, explored-area map, route/danger memory, strategy learning reports | Planned |
 | 11 | Building & base: shelter/base blueprints, chests, farms, lighting, defenses | Planned |

@@ -16,6 +16,7 @@ const { Navigator } = require('../navigator')
 const { Actions } = require('../actions')
 const { Collector } = require('../collector')
 const { Crafter } = require('../crafter')
+const { Miner } = require('../miner')
 
 /**
  * Minecraft Java client protocol, built from scratch.
@@ -94,6 +95,7 @@ class MinecraftClient extends EventEmitter {
     this.actions = new Actions({ client: this, logger: this.logger })
     this.collector = new Collector({ client: this, logger: this.logger })
     this.crafter = new Crafter({ client: this, logger: this.logger })
+    this.miner = new Miner({ client: this, logger: this.logger })
     this.movementTimer = null
     this.lastSprint = false
     this.lastSneak = false
@@ -1065,6 +1067,7 @@ class MinecraftClient extends EventEmitter {
       navigator: this.navigator.status(),
       collector: this.collector.status(),
       crafter: this.crafter.status(),
+      miner: this.miner.status(),
       onGround: this.physics.onGround,
       inventory: this.inventory.summary(),
       world: this.world.summary(this.position)

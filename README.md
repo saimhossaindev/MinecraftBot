@@ -2,7 +2,7 @@
 
 An autonomous Minecraft AI player being built **from scratch in pure Node.js** — no Mineflayer, no runtime dependencies at all. The Minecraft protocol, planner, memory, dashboard and auto-updater in this project are our own code.
 
-> **Honest status: Phase 6 of 13.** The bot logs in with our own protocol code, understands the world/inventory, moves, collects resources, and now **crafts and smelts**: recursive intermediate crafting (logs→planks→sticks→table→tools), 2x2 and 3x3 grids through real window clicks, furnace smelting with fuel calculation, armor equipping, and equipment progression wooden→stone→iron — verified in game on a local vanilla 1.21.1 server (6 logs became a wooden pickaxe, mined stone became a full stone tool set, 8 raw iron smelted into ingots, iron pickaxe + helmet crafted and helmet worn). It is Railway-ready — see `RAILWAY.md`. Exploration/mining strategy is Phase 7 — see `DEVELOPMENT_PLAN.md`.
+> **Honest status: Phase 7 of 13.** The bot logs in with our own protocol code, understands the world/inventory, moves, collects, crafts/smelts, and now **mines autonomously**: ore scanning with vein grouping and value ranking, whole-vein mining with reveal checks, staircase descent, strip mining with side-ore collection, torch placement, lava/falling-block/low-health safety stops, and return-to-base — verified in game on a local vanilla 1.21.1 server (4-block iron vein mined for 4 raw iron, diamond next to lava correctly refused, staircase dug to y=-63 with torches, 6-block strip mine collected side coal, walked back home). It is Railway-ready — see `RAILWAY.md`. Combat/survival is Phase 8 — see `DEVELOPMENT_PLAN.md`.
 
 ## Quick start (Windows)
 

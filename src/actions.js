@@ -318,6 +318,12 @@ class Actions {
         drop.position.x - client.physics.position.x,
         drop.position.z - client.physics.position.z)
       if (dropDistance > 1.4) {
+        // Skip drops with no reachable path (side pockets, behind walls)
+        // instead of burning the whole timeout on partial paths.
+        const probe = client.pathfinder.findPath(client.physics.position,
+          { x: drop.position.x, y: client.physics.position.y, z: drop.position.z },
+          { maxNodes: 2000, timeoutMs: 500, goalRadius: 1 })
+        if (!probe.complete) break
         try {
           await client.goto(
             { x: drop.position.x, y: client.physics.position.y, z: drop.position.z },

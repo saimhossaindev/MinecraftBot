@@ -70,6 +70,11 @@ const DASHBOARD_HTML = `<!doctype html>
       <input id="craftItem" type="text" placeholder="Item to craft, e.g. stone_pickaxe">
       <button id="btnCraft">Craft</button>
     </div>
+    <div class="buttons">
+      <input id="mineResource" type="text" placeholder="Resource, e.g. iron">
+      <button id="btnMine">Mine</button>
+      <button id="btnScanOres">Scan ores</button>
+    </div>
     <input id="chat" placeholder="Chat message for the bot to send in game" style="margin-top:10px">
     <div class="buttons"><button id="btnChat">Send chat</button></div>
     <p class="sub" id="controlResult"></p>
@@ -177,6 +182,8 @@ el('btnEat').onclick = function () { control('eat') }
 el('btnRunPlan').onclick = function () { control('run-plan') }
 el('btnUpgrade').onclick = function () { control('upgrade-equipment') }
 el('btnCraft').onclick = function () { control('craft', el('craftItem').value) }
+el('btnMine').onclick = function () { control('mine-resource', el('mineResource').value || 'iron') }
+el('btnScanOres').onclick = function () { control('scan-ores') }
 el('btnCheckUpdate').onclick = function () { control('check-update') }
 el('btnStop').onclick = function () { if (confirm('Emergency stop the bot?')) control('emergency-stop') }
 el('btnClearStop').onclick = function () { control('clear-emergency-stop') }

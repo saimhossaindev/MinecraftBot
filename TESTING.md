@@ -86,3 +86,11 @@ is called done.
   signed byte on protocol 767 (not VarInt), intermediate crafting eating
   counted ingredients, crafting-table cost not counted, furnace cobble
   shortage now mines stone first.
+
+- **Phase 7 in-game verification (2026-12-14)**: same local 1.21.1 server.
+  Scan found iron vein x4 + diamond x1; diamond touching lava was refused
+  by the safety check; clean iron vein mined 4/4 raw iron; staircase dug
+  3-4 steps to y=-63 placing torches; 6-block strip mine through stone
+  collected 4 side coal ore; return-home walked back to the start point.
+  Bugs found/fixed: pathfinder goal-radius rounding made 1-step goals
+  loop, drop pickup now probes reachability before chasing side pockets.

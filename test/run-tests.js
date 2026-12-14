@@ -686,6 +686,29 @@ async function main () {
     assert.strictEqual(SMELTING.raw_iron.output, 'iron_ingot')
   })
 
+  await test('Miner: vein grouping, value order, lava safety', () => {
+    const { Miner } = require('../src/miner')
+    const blocks = new Map()
+    const set = (x, y, z, name) => blocks.set(`${x},${y},${z}`, { x, y, z, name, distance: Math.hypot(x, z) })
+    set(2, 0, 0, 'iron_ore'); set(3, 0, 0, 'iron_ore'); set(3, 1, 0, 'iron_ore')
+    set(5, 0, 0, 'coal_ore')
+    set(2, 0, 3, 'diamond_ore'); set(2, 0, 4, 'lava')
+    const client = {
+      physics: { position: { x: 0, y: 0, z: 0 } },
+      health: 20,
+      world: {
+        findBlocks: ({ names }) => [...blocks.values()].filter(b => names.includes(b.name)),
+        getBlock: (x, y, z) => blocks.get(`${x},${y},${z}`) || { name: 'stone', isAir: false }
+      }
+    }
+    const miner = new Miner({ client })
+    const veins = miner.scanOres()
+    assert.strictEqual(veins[0].ore, 'iron_ore') // 3 blocks beats 1 diamond by value
+    assert.strictEqual(veins[0].blocks.length, 3)
+    assert.strictEqual(miner.digSafety({ x: 2, y: 0, z: 3 }).safe, false) // lava next to diamond
+    assert.strictEqual(miner.digSafety({ x: 2, y: 0, z: 0 }).safe, true)
+  })
+
   console.log(`\n${passed} tests passed${process.exitCode ? ' (with failures above)' : ''}`)
 }
 

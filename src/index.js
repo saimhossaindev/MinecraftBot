@@ -114,6 +114,26 @@ function createBot ({ configPath, dataDir } = {}) {
     await client.crafter.ensureItem('iron_pickaxe', 1).catch(() => null)
     return result
   })
+  scheduler.register('mine_iron', async () => {
+    const client = requireInGame()
+    const result = await client.miner.mineFor('iron', 8)
+    if (result.collected === 0) throw new Error(result.reason)
+    return result
+  })
+  scheduler.register('mine_diamonds', async () => {
+    const client = requireInGame()
+    const result = await client.miner.mineFor('diamond', 3)
+    if (result.collected === 0) throw new Error(result.reason)
+    return result
+  })
+  scheduler.register('prepare_mining', async () => {
+    const client = requireInGame()
+    if (client.inventory.countOf('torch') < 8) {
+      await client.crafter.craft('torch', 8).catch(() => null)
+    }
+    await client.actions.eat().catch(() => null)
+    return { torches: client.inventory.countOf('torch'), food: client.food }
+  })
   scheduler.register('connect', async () => connection.connectBot())
   scheduler.register('observe_world', async () => {
     const client = requireInGame()
@@ -200,6 +220,40 @@ function createBot ({ configPath, dataDir } = {}) {
         connection.client.crafter.upgradeEquipment()
           .then(r => reply(`Upgraded: ${r.upgraded.join(', ') || 'nothing new'}.`))
           .catch(error => reply(`Upgrade failed: ${error.message}`))
+      } else if (/^mine (iron|coal|diamond|gold|copper|lapis|redstone|emerald)/.test(lower)) {
+        const parts = lower.split(/\s+/)
+        const resource = parts[1]
+        const count = Number(parts[2]) || 8
+        reply(`Mining ${count} ${resource}.`)
+        connection.client.miner.mineFor(resource, count)
+          .then(r => reply(`Mined ${r.collected} ${resource}. ${r.reason === 'done' ? '' : r.reason}`))
+          .catch(error => reply(`Mining failed: ${error.message}`))
+      } else if (lower.startsWith('staircase') || lower.startsWith('dig down')) {
+        const targetY = Number(lower.split(/\s+/).pop())
+        if (!Number.isFinite(targetY)) { reply('Usage: staircase <y>'); return }
+        reply(`Digging staircase down to y=${targetY}.`)
+        connection.client.miner.staircaseDown(targetY)
+          .then(r => reply(`Staircase: ${r.steps} steps, now y=${r.y}. ${r.reason === 'done' ? '' : r.reason}`))
+          .catch(error => reply(`Staircase failed: ${error.message}`))
+      } else if (lower.startsWith('strip mine') || lower.startsWith('stripmine')) {
+        const length = Number(lower.split(/\s+/).pop()) || 32
+        reply(`Strip mining ${length} blocks.`)
+        connection.client.miner.stripMine(length)
+          .then(r => reply(`Strip mine: ${r.dug} blocks, ${r.oresMined} ore. ${r.reason === 'done' ? '' : r.reason}`))
+          .catch(error => reply(`Strip mine failed: ${error.message}`))
+      } else if (lower === 'scan ores' || lower === 'ores') {
+        const veins = connection.client.miner.scanOres()
+        reply(veins.length
+          ? veins.slice(0, 5).map(v => `${v.ore} x${v.blocks.length}`).join(', ')
+          : 'No ores visible nearby.')
+      } else if (lower === 'set home' || lower === 'set base') {
+        const home = connection.client.miner.setHome()
+        reply(`Home set at ${Math.floor(home.x)}, ${Math.floor(home.y)}, ${Math.floor(home.z)}.`)
+      } else if (lower === 'go home' || lower === 'return home' || lower === 'return to base') {
+        reply('Returning home.')
+        connection.client.miner.returnHome()
+          .then(() => reply('Back home.'))
+          .catch(error => reply(`Return failed: ${error.message}`))
       } else if (lower === 'eat') {
         connection.client.actions.eat()
           .then(name => reply(name ? `Ate ${name}.` : 'No food in my inventory.'))
@@ -316,6 +370,15 @@ function createBot ({ configPath, dataDir } = {}) {
         requireInGame().crafter.upgradeEquipment()
           .catch(error => logger.warn('crafter', `Upgrade failed: ${error.message}`))
         return { upgrading: true }
+      case 'mine-resource': {
+        const resource = String(value || 'iron').trim()
+        requireInGame().miner.mineFor(resource, 8)
+          .catch(error => logger.warn('miner', `Mine ${resource} failed: ${error.message}`))
+        return { mining: resource }
+      }
+      case 'scan-ores':
+        return { veins: requireInGame().miner.scanOres().slice(0, 10)
+          .map(v => ({ ore: v.ore, blocks: v.blocks.length, value: v.value })) }
       case 'run-plan': {
         const planNow = replan('owner requested')
         const task = planNow.tasks[0]
