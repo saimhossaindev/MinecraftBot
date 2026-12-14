@@ -333,7 +333,7 @@ function readSlot (reader, payload, registry = null, protocolVersion = 767) {
     if (reader.remaining() > 0) {
       const peek = payload[reader.offset]
       if (peek !== 0) {
-        const parsed = readNbt(payload, reader.offset)
+        const parsed = readNbt(payload, reader.offset, { namedRoot: true })
         nbt = parsed.value
         reader.offset += parsed.bytesRead
       } else {

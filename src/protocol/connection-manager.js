@@ -50,6 +50,35 @@ class ConnectionManager extends EventEmitter {
     }
   }
 
+  /**
+   * Work out which supported protocol the server speaks.
+   * Paper/Purpur report protocol -1 in the status ping when the ping's
+   * protocol does not match the server, so: parse the version name first
+   * (e.g. "Purpur 1.20.1"), then probe with each supported protocol until
+   * the server answers with a real protocol number.
+   */
+  async detectProtocol (host, port, configured) {
+    const byName = {}
+    for (const [protocol, info] of Object.entries(VERSIONS)) byName[info.minecraft] = Number(protocol)
+    const candidates = [...new Set([configured, 763, 767, 774, 775].filter(Boolean))]
+    for (const candidate of candidates) {
+      const status = await pingServer({ host, port, protocolVersion: candidate })
+      this.lastStatus = status
+      const serverProtocol = status.version?.protocol
+      if (serverProtocol && VERSIONS[serverProtocol]) return serverProtocol
+      const nameMatch = String(status.version?.name || '').match(/(\d+\.\d+(?:\.\d+)?)/)
+      if (nameMatch && byName[nameMatch[1]]) return byName[nameMatch[1]]
+      if (serverProtocol && serverProtocol !== -1) {
+        this.logger.warn('connection',
+          `Server protocol ${serverProtocol} (${status.version.name}) is not supported yet; ` +
+          'trying anyway (works if the server has ViaVersion)')
+        return configured || 767
+      }
+      // protocol -1: ping protocol did not match; try the next candidate.
+    }
+    return configured || 767
+  }
+
   /** Log the bot into the configured server. Resolves in play state. */
   async connectBot () {
     if (this.client && this.client.state === 'play') return this.client.snapshot()
@@ -62,23 +91,14 @@ class ConnectionManager extends EventEmitter {
     // support it. This fixes "unsupported Minecraft version" kicks when
     // MC_PROTOCOL is left on the wrong version.
     try {
-      const status = await pingServer({ host, port, protocolVersion: protocolVersion || 767 })
-      this.lastStatus = status
-      const serverProtocol = status.version?.protocol
-      if (serverProtocol && VERSIONS[serverProtocol] && serverProtocol !== protocolVersion) {
+      const detected = await this.detectProtocol(host, port, protocolVersion)
+      if (detected && detected !== protocolVersion) {
         this.logger.info('connection',
-          `Server is ${status.version.name} (protocol ${serverProtocol}); using that protocol instead of ${protocolVersion || 'auto'}`)
-        protocolVersion = serverProtocol
-        this.config.server.protocolVersion = serverProtocol
-      } else if (!protocolVersion) {
-        protocolVersion = 767
+          `Auto-detected server protocol ${detected} (${VERSIONS[detected].minecraft}); using it instead of ${protocolVersion || 'auto'}`)
+        protocolVersion = detected
+        this.config.server.protocolVersion = detected
       }
-      if (serverProtocol && !VERSIONS[serverProtocol]) {
-        this.logger.warn('connection',
-          `Server protocol ${serverProtocol} (${status.version.name}) is not supported yet; ` +
-          `trying ${protocolVersion} anyway (works if the server has ViaVersion)`)
-        if (!protocolVersion) protocolVersion = 767
-      }
+      if (!protocolVersion) protocolVersion = 767
     } catch (error) {
       this.logger.warn('connection', `Pre-connect ping failed (${error.message}); trying login anyway`)
       if (!protocolVersion) protocolVersion = 767

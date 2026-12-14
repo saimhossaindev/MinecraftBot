@@ -1,7 +1,7 @@
 {
-  "version": "1.1.0",
-  "url": "https://github.com/saimhossaindev/MinecraftBot/releases/download/v1.1.0/kit-minecraft-ai-v1.1.0.zip",
-  "sha256": "b756b9fb504c83c5bd96e068dd6c0b698e7391e20707ffc7bf2f8850f2f92b84",
-  "notes": "v1.1.0: Minecraft 1.20.1 (protocol 763) support + MC_PROTOCOL=0 auto-detect, dashboard token login form. Tested in game on local 1.20.1 server; 30 unit tests.",
+  "version": "1.1.1",
+  "url": "https://github.com/saimhossaindev/MinecraftBot/releases/download/v1.1.1/kit-minecraft-ai-v1.1.1.zip",
+  "sha256": "5c7e4a5afd7a529a16f347c16d43bdbffa96ecefd6034e7fc5daae714deb56d0",
+  "notes": "v1.1.1: fix auto-detect for Paper/Purpur protocol -1 (parse version name + probe), old-slot NBT named root.",
   "channel": "stable"
 }
