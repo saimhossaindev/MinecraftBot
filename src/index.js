@@ -111,8 +111,12 @@ function createBot ({ configPath, dataDir } = {}) {
     return { eaten }
   })
   scheduler.register('gather_wood', async () => {
-    const result = await requireInGame().collector.collectWood(8)
-    if (result.collected === 0) throw new Error(result.reason)
+    const client = requireInGame()
+    const logs = Object.entries(client.inventory.countsByName())
+      .filter(([name]) => /_log$/.test(name)).reduce((a, [, c]) => a + c, 0)
+    if (logs >= 6) return { collected: 0, skipped: true, reason: `already have ${logs} logs` }
+    const result = await client.collector.collectWood(Math.max(1, 8 - logs))
+    if (result.collected === 0 && logs === 0) throw new Error(result.reason)
     return result
   })
   scheduler.register('eat', async () => {
@@ -123,6 +127,8 @@ function createBot ({ configPath, dataDir } = {}) {
   scheduler.register('craft_basics', async () => {
     const client = requireInGame()
     await client.crafter.ensureItem('crafting_table', 1)
+    await client.crafter.ensureItem('stick', 4).catch(() => null)
+    await client.crafter.ensureItem('wooden_pickaxe', 1)
     return { inventory: client.inventory.summary().items }
   })
   scheduler.register('craft_tool', async () => requireInGame().crafter.upgradeEquipment())

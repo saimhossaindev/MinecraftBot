@@ -1,7 +1,7 @@
 {
-  "version": "1.5.0",
-  "url": "https://github.com/saimhossaindev/MinecraftBot/releases/download/v1.5.0/kit-minecraft-ai-v1.5.0.zip",
-  "sha256": "d368ee4be9f64f120e69b5ec8e3dec1eacd3ac5c026143d19f45f1992d073427",
-  "notes": "Minecore v1.5.0: independent brain goal hierarchy, AI accept/reject log, duplicate-login backoff.",
+  "version": "1.5.1",
+  "url": "https://github.com/saimhossaindev/MinecraftBot/releases/download/v1.5.1/kit-minecraft-ai-v1.5.1.zip",
+  "sha256": "3867ea98a7a4176a5e1d946f24720c1d33ddfe77f485ee7824d7021017918ca6",
+  "notes": "v1.5.1: stop wood loop.",
   "channel": "stable"
 }
