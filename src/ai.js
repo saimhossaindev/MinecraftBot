@@ -87,7 +87,8 @@ class AiAdvisor {
         body: JSON.stringify({
           model: this.config.model,
           temperature: this.config.temperature ?? 0.3,
-          max_tokens: this.config.maxTokens ?? 500,
+          max_tokens: Math.max(1000, this.config.maxTokens ?? 1000),
+          reasoning: { exclude: true },
           messages: [
             { role: 'system', content: system },
             { role: 'user', content: user }
@@ -99,7 +100,11 @@ class AiAdvisor {
         throw new Error(`AI request failed: HTTP ${response.status} ${text.slice(0, 200)}`)
       }
       const data = await response.json()
-      const content = data?.choices?.[0]?.message?.content || ''
+      const msg = data?.choices?.[0]?.message || {}
+      const content = msg.content || msg.reasoning || ''
+      if (!String(content).trim()) {
+        throw new Error(`AI returned empty advice (model ${this.config.model}); will retry next cycle`)
+      }
       const advice = this.parseAdvice(content)
       this.lastAdvice = { ...advice, at: new Date().toISOString(), model: this.config.model }
       this.lastError = null

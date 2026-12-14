@@ -1,7 +1,7 @@
 {
-  "version": "1.5.1",
-  "url": "https://github.com/saimhossaindev/MinecraftBot/releases/download/v1.5.1/kit-minecraft-ai-v1.5.1.zip",
-  "sha256": "3867ea98a7a4176a5e1d946f24720c1d33ddfe77f485ee7824d7021017918ca6",
-  "notes": "v1.5.1: stop wood loop.",
+  "version": "1.5.2",
+  "url": "https://github.com/saimhossaindev/MinecraftBot/releases/download/v1.5.2/kit-minecraft-ai-v1.5.2.zip",
+  "sha256": "4d0916b83f5ec514459acea80c596d5b085164b6c0fb13baf15e6dfc9953fe89",
+  "notes": "v1.5.2: AI empty advice fix - reasoning exclude, larger token budget, explicit empty error.",
   "channel": "stable"
 }
