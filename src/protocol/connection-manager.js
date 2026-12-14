@@ -186,6 +186,17 @@ class ConnectionManager extends EventEmitter {
       if (this.state === 'connecting') this.state = 'disconnected'
       this.lastDisconnectReason = error.message
       this.emit('change', this.status())
+      // Rotate protocol for the next attempt: if the ping failed we may
+      // have guessed the wrong version (e.g. 767 against a 1.20.1 server).
+      const order = [763, 767, 774, 775]
+      const current = Number(this.config.server.protocolVersion) || 767
+      const next = order[(order.indexOf(current) + 1) % order.length]
+      this.config.server.protocolVersion = next
+      this.logger.warn('connection',
+        `Join failed (${error.message}); next attempt will try protocol ${next} (${VERSIONS[next].minecraft})`)
+      if (!this.intentionalDisconnect) {
+        this.scheduleReconnect(() => this.connectBot().catch(() => {}))
+      }
       throw error
     }
   }
@@ -228,7 +239,7 @@ class ConnectionManager extends EventEmitter {
     this.reconnectTimer = setTimeout(() => {
       this.reconnectTimer = null
       if (action) action()
-      else this.checkServer().catch(() => {})
+      else this.connectBot().catch(() => {})
     }, delay * 1000)
     if (this.reconnectTimer.unref) this.reconnectTimer.unref()
   }

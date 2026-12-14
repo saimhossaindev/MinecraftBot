@@ -1,7 +1,7 @@
 {
-  "version": "1.4.0",
-  "url": "https://github.com/saimhossaindev/MinecraftBot/releases/download/v1.4.0/kit-minecraft-ai-v1.4.0.zip",
-  "sha256": "702351b5844899ef9bdf080d389b723c4c0c6dce61be462d8380cbc7302de88d",
-  "notes": "v1.4.0: faster - 5s autonomy cycles, sprint sooner, human start order (wood first), parallel AI advice.",
+  "version": "1.4.1",
+  "url": "https://github.com/saimhossaindev/MinecraftBot/releases/download/v1.4.1/kit-minecraft-ai-v1.4.1.zip",
+  "sha256": "75168835a7854396c10b34a729a3e0b1bbcd2e32a378f33fd8aed9f0ea0e8efe",
+  "notes": "v1.4.1: bigger logs section, reconnect actually retries join, protocol rotation on join failure.",
   "channel": "stable"
 }

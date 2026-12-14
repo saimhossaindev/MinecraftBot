@@ -23,7 +23,7 @@ const DASHBOARD_HTML = `<!doctype html>
   .buttons { display:flex; flex-wrap:wrap; gap:8px; }
   input { width:100%; background:#0f1411; color:var(--text); border:1px solid var(--line); border-radius:10px; padding:10px; margin-bottom:8px; }
   ul { margin:0; padding-left:18px; font-size:14px; } li { padding:2px 0; }
-  #logs { font-family:ui-monospace, Consolas, monospace; font-size:12px; max-height:260px; overflow:auto; white-space:pre-wrap; }
+  #logs { font-family:ui-monospace, Consolas, monospace; font-size:13px; height:65vh; min-height:420px; overflow:auto; white-space:pre-wrap; word-break:break-word; background:#0b0f0c; border:1px solid var(--line); border-radius:8px; padding:12px; }
   #login { position:fixed; inset:0; background:rgba(6,9,7,.92); display:none; align-items:center; justify-content:center; z-index:10; padding:20px; }
   #login .box { background:var(--card); border:1px solid var(--line); border-radius:16px; padding:28px; max-width:380px; width:100%; }
   #login h2 { margin:0 0 8px; font-size:20px; } #login p { color:var(--muted); font-size:14px; }
@@ -129,7 +129,7 @@ const DASHBOARD_HTML = `<!doctype html>
   <section class="card"><h2>Autonomy & AI</h2><div id="autonomy"></div></section>
   <section class="card"><h2>Configuration (Railway Variables)</h2><div id="config"></div><p class="sub">Change values in Railway → Variables, then redeploy. Secrets are masked.</p></section>
   <section class="card"><h2>Auto-update</h2><div id="update"></div></section>
-  <section class="card" style="grid-column:1/-1"><h2>Logs</h2><div id="logs"></div></section>
+  <section class="card" style="column-span:all"><h2>Logs</h2><div id="logs"></div></section>
 </main>
 <script>
 function el(id) { return document.getElementById(id) }
