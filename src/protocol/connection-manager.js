@@ -196,13 +196,21 @@ class ConnectionManager extends EventEmitter {
       this.emit('change', this.status())
       // Rotate protocol for the next attempt: if the ping failed we may
       // have guessed the wrong version (e.g. 767 against a 1.20.1 server).
-      this.knownProtocol = null
-      const order = [763, 767, 774, 775]
-      const current = Number(this.config.server.protocolVersion) || 767
-      const next = order[(order.indexOf(current) + 1) % order.length]
-      this.config.server.protocolVersion = next
-      this.logger.warn('connection',
-        `Join failed (${error.message}); next attempt will try protocol ${next} (${VERSIONS[next].minecraft})`)
+      if (/unsupported|version|protocol/i.test(error.message)) {
+        this.knownProtocol = null
+        const order = [763, 767, 774, 775]
+        const current = Number(this.config.server.protocolVersion) || 767
+        const next = order[(order.indexOf(current) + 1) % order.length]
+        this.config.server.protocolVersion = next
+        this.logger.warn('connection',
+          `Join failed (${error.message}); next attempt will try protocol ${next} (${VERSIONS[next].minecraft})`)
+      } else {
+        // Timeout/reset = server/tunnel unreachable. Keep known protocol
+        // (763 for Sam's Purpur 1.20.1) instead of guessing wrong versions.
+        if (!this.config.server.protocolVersion) this.config.server.protocolVersion = this.knownProtocol || 763
+        this.logger.warn('connection',
+          `Join failed (${error.message}); server/tunnel unreachable, retrying same protocol ${this.config.server.protocolVersion}`)
+      }
       if (!this.intentionalDisconnect) {
         this.scheduleReconnect(() => this.connectBot().catch(() => {}))
       }

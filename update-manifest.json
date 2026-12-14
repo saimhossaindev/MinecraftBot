@@ -1,7 +1,7 @@
 {
-  "version": "1.5.2",
-  "url": "https://github.com/saimhossaindev/MinecraftBot/releases/download/v1.5.2/kit-minecraft-ai-v1.5.2.zip",
-  "sha256": "4d0916b83f5ec514459acea80c596d5b085164b6c0fb13baf15e6dfc9953fe89",
-  "notes": "v1.5.2: AI empty advice fix - reasoning exclude, larger token budget, explicit empty error.",
+  "version": "1.5.3",
+  "url": "https://github.com/saimhossaindev/MinecraftBot/releases/download/v1.5.3/kit-minecraft-ai-v1.5.3.zip",
+  "sha256": "b816a9b91b4d96154a0fa6eff40aaba7b81bb00865a401d8f6e4998f41a01eb7",
+  "notes": "v1.5.3: keep protocol on timeout, rotate only on version kick.",
   "channel": "stable"
 }
