@@ -2,7 +2,7 @@
 
 An autonomous Minecraft AI player being built **from scratch in pure Node.js** — no Mineflayer, no runtime dependencies at all. The Minecraft protocol, planner, memory, dashboard and auto-updater in this project are our own code.
 
-> **Honest status: Phase 8 of 13.** The bot logs in with our own protocol code, understands the world/inventory, moves, collects, crafts/smelts, mines, and now **fights and survives**: threat assessment (fight vs flee by danger/health/weapon/armor), kiting combat on weapon cooldown, guard mode that auto-defends, fleeing with eating after escape, and emergency shelter boxing — verified in game on a local vanilla 1.21.1 server (zombie and skeleton killed at full health, guard mode killed an approaching zombie, creeper correctly fled, 10-block shelter with roof). Railway-ready with 46 env variables incl. OpenRouter — see `RAILWAY.md`. Exploration/navigation is Phase 9 — see `DEVELOPMENT_PLAN.md`.
+> **Honest status: all 13 phases built (v1.0.0).** The bot logs in with our own protocol code (no Mineflayer), understands the world/inventory, moves with its own A* pathfinding, collects, crafts/smelts, mines, fights/flees, guards, shelters, **plays autonomously** (planner loop + optional OpenRouter advice with just `OPENROUTER_API_KEY`, model defaults to `openrouter/free`), remembers explored chunks/danger/resources, builds huts/walls/farms, stores valuables in chests, and shows a live dashboard with world map, manual movement and masked config. Verified in game on a local vanilla 1.21.1 server, including the Phase 13 acceptance run (`node scripts/acceptance-test.js` — all checks passed). Railway-ready — see `RAILWAY.md`. Honest limits: Microsoft online-mode sign-in, protocols 774/775 in-game testing, and public-server rules/anti-cheat are not yet proven.
 
 ## Quick start (Windows)
 
@@ -79,7 +79,7 @@ All settings live in `config.json`: server profile, reconnect backoff, survival 
 
 Everything is configurable by environment variables — the same names work in
 Railway's Variables tab and in a local `.env` file (see `.env.example` for
-all 46, including future-phase ones). The essentials:
+all of them, including future-phase ones). The essentials:
 
 | Variable | Example |
 | --- | --- |
@@ -89,7 +89,7 @@ all 46, including future-phase ones). The essentials:
 | `AUTO_CONNECT` | `true` |
 | `DASHBOARD_TOKEN` | a long secret (required on Railway) |
 | `OPENROUTER_API_KEY` | `sk-or-...` (optional; enables the AI advisor) |
-| `OPENROUTER_MODEL` | `openai/gpt-4o-mini` |
+| `OPENROUTER_MODEL` | `openrouter/free` (default — you can skip this one) |
 
 Startup logs print active settings with secrets masked, plus warnings for
 missing/invalid values. Full table in `RAILWAY.md`.

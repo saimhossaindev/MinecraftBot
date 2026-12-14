@@ -1,7 +1,7 @@
 {
-  "version": "0.8.0",
-  "url": "https://github.com/saimhossaindev/MinecraftBot/releases/download/v0.8.0/kit-minecraft-ai-v0.8.0.zip",
-  "sha256": "82da50800b9c673118b7f03ad843842aee11bb4ef53070673cfbde1b228252a1",
-  "notes": "Phase 8: survival + combat. Threat assessment, fight/flee, guard mode, shelter.",
+  "version": "1.0.0",
+  "url": "https://github.com/saimhossaindev/MinecraftBot/releases/download/v1.0.0/kit-minecraft-ai-v1.0.0.zip",
+  "sha256": "88456ba8611d056c03368310ea1550f0f697c9b83da90dd692fcbbe6816767db",
+  "notes": "v1.0.0: all 13 phases. Autonomy + OpenRouter (key only, openrouter/free), world memory, builder, dashboard map, acceptance-tested.",
   "channel": "stable"
 }

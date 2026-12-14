@@ -79,6 +79,18 @@ const DASHBOARD_HTML = `<!doctype html>
       <button id="btnFlee">Flee</button>
       <button id="btnGuard">Guard on/off</button>
       <button id="btnShelter">Shelter</button>
+      <button id="btnAutonomy">Autonomy on/off</button>
+      <button id="btnBuildHut">Build hut</button>
+      <button id="btnBuildWall">Build wall</button>
+      <button id="btnBuildFarm">Build farm</button>
+      <button id="btnDeposit">Deposit valuables</button>
+    </div>
+    <div class="buttons">
+      <button data-move="forward">▲ Forward</button>
+      <button data-move="left">◀ Left</button>
+      <button data-move="back">▼ Back</button>
+      <button data-move="right">Right ▶</button>
+      <button data-move="jump">Jump</button>
     </div>
     <input id="chat" placeholder="Chat message for the bot to send in game" style="margin-top:10px">
     <div class="buttons"><button id="btnChat">Send chat</button></div>
@@ -87,6 +99,9 @@ const DASHBOARD_HTML = `<!doctype html>
   <section class="card"><h2>Inventory</h2><div id="inventory"></div></section>
   <section class="card"><h2>World around bot</h2><div id="world"></div></section>
   <section class="card"><h2>Memory</h2><div id="memory"></div></section>
+  <section class="card"><h2>World map (bot in center)</h2><canvas id="map" width="330" height="330" style="width:100%;image-rendering:pixelated;border-radius:8px"></canvas><p class="sub" id="mapInfo"></p></section>
+  <section class="card"><h2>Autonomy & AI</h2><div id="autonomy"></div></section>
+  <section class="card"><h2>Configuration (Railway Variables)</h2><div id="config"></div><p class="sub">Change values in Railway → Variables, then redeploy. Secrets are masked.</p></section>
   <section class="card"><h2>Auto-update</h2><div id="update"></div></section>
   <section class="card" style="grid-column:1/-1"><h2>Logs</h2><div id="logs"></div></section>
 </main>
@@ -154,6 +169,38 @@ function render(s) {
     row('Manifest', s.update.manifestUrl || 'not set yet') +
     row('Last check', s.update.lastCheck || 'never') +
     row('Pending', s.update.pendingUpdate ? s.update.pendingUpdate.version : 'none')
+  var map = s.connection.bot && s.connection.bot.map
+  if (map) {
+    var canvas = el('map')
+    var ctx = canvas.getContext('2d')
+    var size = map.radius * 2 + 1
+    var cell = canvas.width / size
+    var colors = { grass_block:'#5a9e3d', dirt:'#8a5f3c', stone:'#7d7d7d', cobblestone:'#6b6b6b',
+      sand:'#dcd29b', water:'#3d6fd1', lava:'#e05a1e', oak_log:'#6b4f2a', oak_leaves:'#3f7d2e',
+      bedrock:'#2b2b2b', air:'#bfe3f2', farmland:'#5c4028', wheat:'#c9b458', chest:'#a67c2e',
+      torch:'#ffd34d', iron_ore:'#c9a18a', diamond_ore:'#6fe3dd', coal_ore:'#3a3a3a' }
+    for (var i = 0; i < map.cells.length; i++) {
+      var name = map.cells[i]
+      ctx.fillStyle = colors[name] || (/_planks$/.test(name) ? '#b08d57' : /_ore$/.test(name) ? '#9a8a7a' : '#8fbf6f')
+      ctx.fillRect((i % size) * cell, Math.floor(i / size) * cell, cell + 1, cell + 1)
+    }
+    ctx.fillStyle = '#ff3355'
+    ctx.beginPath()
+    ctx.arc(canvas.width / 2, canvas.height / 2, 6, 0, Math.PI * 2)
+    ctx.fill()
+    el('mapInfo').textContent = 'Center: ' + map.center.x + ', ' + map.center.y + ', ' + map.center.z
+  }
+  el('autonomy').innerHTML =
+    row('Autonomy', s.autonomy && s.autonomy.enabled ? 'ON' : 'OFF') +
+    row('Cycles / tasks', s.autonomy ? s.autonomy.cycles + ' / ' + s.autonomy.tasksRun : null) +
+    row('AI advisor', s.ai && s.ai.enabled ? s.ai.provider + ' / ' + s.ai.model : 'off (set OPENROUTER_API_KEY)') +
+    (s.ai && s.ai.lastAdvice ? row('Last AI advice', s.ai.lastAdvice.suggestion) : '') +
+    row('Explored chunks', s.worldMemory && s.worldMemory.exploredChunks) +
+    row('Danger spots', s.worldMemory && s.worldMemory.dangerSpots) +
+    row('Resource spots', s.worldMemory && s.worldMemory.resourceSpots)
+  el('config').innerHTML = s.config
+    ? Object.keys(s.config).map(function (k) { return row(k, s.config[k]) }).join('')
+    : '<p class="sub">No config</p>'
   el('logs').textContent = s.logs.map(function (l) {
     return l.time.slice(11, 19) + ' [' + l.level + '] [' + l.scope + '] ' + l.message
   }).join('\\n')
@@ -199,6 +246,15 @@ el('btnFlee').onclick = function () { control('flee') }
 var guardOn = false
 el('btnGuard').onclick = function () { guardOn = !guardOn; control('guard', guardOn ? 'on' : 'off') }
 el('btnShelter').onclick = function () { control('shelter') }
+var autonomyOn = false
+el('btnAutonomy').onclick = function () { autonomyOn = !autonomyOn; control('autonomy', autonomyOn ? 'on' : 'off') }
+el('btnBuildHut').onclick = function () { control('build-hut') }
+el('btnBuildWall').onclick = function () { control('build-wall') }
+el('btnBuildFarm').onclick = function () { control('build-farm') }
+el('btnDeposit').onclick = function () { control('deposit') }
+document.querySelectorAll('[data-move]').forEach(function (button) {
+  button.onclick = function () { control('move', button.getAttribute('data-move')) }
+})
 el('btnCheckUpdate').onclick = function () { control('check-update') }
 el('btnStop').onclick = function () { if (confirm('Emergency stop the bot?')) control('emergency-stop') }
 el('btnClearStop').onclick = function () { control('clear-emergency-stop') }

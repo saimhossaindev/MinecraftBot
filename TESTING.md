@@ -102,3 +102,16 @@ is called done.
   emergency shelter placed 10 cobblestone (walls + roof). Night test with
   many natural spawns taught: re-assess before chaining fights, armor score
   counts armor only, guard checks spawned state. 27 tests pass.
+
+- **Phases 9-13 acceptance run (2026-12-14)**: `node scripts/acceptance-test.js`
+  on local vanilla 1.21.1 — ALL CHECKS PASSED: login/spawn, hut 71/71 blocks
+  with chest, deposit 134 items keeping food/tools/seeds, farm tilled 24 +
+  planted 24 wheat, 6 lighting torches, dashboard map data (33x33), manual
+  movement, autonomy cycle (base + explore tasks), world memory chunks,
+  masked config. Bugs found/fixed during the run: placeBlock now equips the
+  named item and verifies the exact block (incl. seed->crop aliases),
+  deposit keeps seeds, autonomy respects its interval, planner only chooses
+  armor when materials exist. 29 unit tests pass.
+- **OpenRouter variables simplified (2026-12-14)**: one API only —
+  `OPENROUTER_API_KEY` enables the AI, model defaults to `openrouter/free`;
+  generic AI_* variables removed from docs (42 variables total).

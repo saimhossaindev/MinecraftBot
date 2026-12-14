@@ -18,6 +18,7 @@ const { Collector } = require('../collector')
 const { Crafter } = require('../crafter')
 const { Miner } = require('../miner')
 const { Combat } = require('../combat')
+const { Builder } = require('../builder')
 
 /**
  * Minecraft Java client protocol, built from scratch.
@@ -98,6 +99,7 @@ class MinecraftClient extends EventEmitter {
     this.crafter = new Crafter({ client: this, logger: this.logger })
     this.miner = new Miner({ client: this, logger: this.logger })
     this.combat = new Combat({ client: this, logger: this.logger, config: options.config || {} })
+    this.builder = new Builder({ client: this, logger: this.logger })
     this.movementTimer = null
     this.lastSprint = false
     this.lastSneak = false
@@ -1048,6 +1050,26 @@ class MinecraftClient extends EventEmitter {
     return this.world.findBlocks({ center: this.position, ...options })
   }
 
+  /** Top-down block map around the bot for the dashboard. */
+  mapData (radius = 16) {
+    if (!this.position) return null
+    const cx = Math.floor(this.position.x)
+    const cy = Math.floor(this.position.y)
+    const cz = Math.floor(this.position.z)
+    const cells = []
+    for (let dz = -radius; dz <= radius; dz++) {
+      for (let dx = -radius; dx <= radius; dx++) {
+        let name = 'air'
+        for (let y = cy + 6; y >= cy - 4; y--) {
+          const block = this.world.getBlock(cx + dx, y, cz + dz)
+          if (block && !block.isAir) { name = block.name; break }
+        }
+        cells.push(name)
+      }
+    }
+    return { radius, center: { x: cx, y: cy, z: cz }, cells }
+  }
+
   snapshot () {
     return {
       connected: this.state === 'play',
@@ -1071,9 +1093,11 @@ class MinecraftClient extends EventEmitter {
       crafter: this.crafter.status(),
       miner: this.miner.status(),
       combat: this.combat.status(),
+      builder: this.builder.status(),
       onGround: this.physics.onGround,
       inventory: this.inventory.summary(),
-      world: this.world.summary(this.position)
+      world: this.world.summary(this.position),
+      map: this.mapData(16)
     }
   }
 }

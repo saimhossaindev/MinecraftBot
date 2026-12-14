@@ -214,11 +214,18 @@ class Actions {
    * Place the held block item at a target position by clicking an adjacent
    * solid block face. Resolves true when the world confirms placement.
    */
-  async placeBlock (target) {
+  async placeBlock (target, itemName = null) {
     const client = this.client
     const S = client.version.play.server
     const existing = client.world.getBlock(target.x, target.y, target.z)
-    if (existing && !existing.isAir && !existing.isLiquid) return true
+    if (existing && !existing.isAir && !existing.isLiquid) {
+      const aliases = { wheat_seeds: 'wheat', beetroot_seeds: 'beetroots', carrot: 'carrots', potato: 'potatoes' }
+      return itemName ? existing.name === (aliases[itemName] || itemName) : true
+    }
+    if (itemName) {
+      const equipped = await this.equip(itemName)
+      if (!equipped) return false
+    }
     // Find a solid neighbour to click.
     let clicked = null
     for (let face = 0; face < FACES.length; face++) {
@@ -249,7 +256,12 @@ class Actions {
     this.swingArm()
     await sleep(400)
     const placed = client.world.getBlock(target.x, target.y, target.z)
-    return Boolean(placed && !placed.isAir)
+    const aliases = {
+      wheat_seeds: 'wheat', beetroot_seeds: 'beetroots',
+      carrot: 'carrots', potato: 'potatoes', torch: 'torch'
+    }
+    const expected = aliases[itemName] || itemName
+    return Boolean(placed && !placed.isAir && (!itemName || placed.name === expected))
   }
 
   /** Attack an entity once. */

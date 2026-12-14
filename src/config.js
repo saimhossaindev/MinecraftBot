@@ -23,7 +23,7 @@ const DEFAULTS = {
     enabled: false,
     provider: 'deterministic', // deterministic | openrouter | openai-compatible
     apiKey: '',
-    model: '',
+    model: 'openrouter/free',
     baseUrl: 'https://openrouter.ai/api/v1',
     temperature: 0.3,
     maxTokens: 500,
@@ -66,13 +66,9 @@ const ENV_VARS = [
   { name: 'DASHBOARD_PORT', path: ['dashboard', 'port'], type: 'number', example: '8787', help: 'Dashboard port (Railway provides PORT automatically)' },
   // AI / OpenRouter
   { name: 'AI_ENABLED', path: ['ai', 'enabled'], type: 'boolean', example: 'true', help: 'Enable the LLM advisory planner' },
-  { name: 'AI_PROVIDER', path: ['ai', 'provider'], type: 'string', example: 'openrouter', help: 'deterministic, openrouter, or openai-compatible' },
   { name: 'OPENROUTER_API_KEY', path: ['ai', 'apiKey'], type: 'secret', example: 'sk-or-...', help: 'OpenRouter API key (from openrouter.ai/keys)' },
-  { name: 'OPENROUTER_MODEL', path: ['ai', 'model'], type: 'string', example: 'openai/gpt-4o-mini', help: 'OpenRouter model id' },
+  { name: 'OPENROUTER_MODEL', path: ['ai', 'model'], type: 'string', example: 'openrouter/free', help: 'OpenRouter model id (default openrouter/free)' },
   { name: 'OPENROUTER_BASE_URL', path: ['ai', 'baseUrl'], type: 'string', example: 'https://openrouter.ai/api/v1', help: 'OpenRouter API base URL' },
-  { name: 'AI_API_KEY', path: ['ai', 'apiKey'], type: 'secret', example: 'sk-...', help: 'Generic AI key (alternative to OPENROUTER_API_KEY)' },
-  { name: 'AI_MODEL', path: ['ai', 'model'], type: 'string', example: 'gpt-4o-mini', help: 'Generic AI model (alternative to OPENROUTER_MODEL)' },
-  { name: 'AI_BASE_URL', path: ['ai', 'baseUrl'], type: 'string', example: 'https://api.openai.com/v1', help: 'Generic OpenAI-compatible base URL' },
   { name: 'AI_TEMPERATURE', path: ['ai', 'temperature'], type: 'number', example: '0.3', help: 'LLM temperature 0-2' },
   { name: 'AI_MAX_TOKENS', path: ['ai', 'maxTokens'], type: 'number', example: '500', help: 'LLM max reply tokens' },
   { name: 'AI_DECISION_INTERVAL_SECONDS', path: ['ai', 'decisionIntervalSeconds'], type: 'number', example: '20', help: 'How often the AI may advise (future autonomy)' },
@@ -139,15 +135,16 @@ function applyEnvOverrides (config, env = process.env) {
     setPath(config, variable.path, value)
   }
 
-  // Convenience: setting an OpenRouter key turns the AI on unless the owner
-  // explicitly disabled it, and picks the openrouter provider by default.
-  if (env.OPENROUTER_API_KEY) {
+  // One API only: OpenRouter. Setting OPENROUTER_API_KEY turns the AI on
+  // (unless AI_ENABLED=false) with the free router model by default.
+  // Generic AI_* names still work silently for back-compat but are not
+  // documented; OPENROUTER_* is the way.
+  if (!config.ai.apiKey && env.AI_API_KEY) config.ai.apiKey = env.AI_API_KEY
+  if (env.AI_MODEL) config.ai.model = env.AI_MODEL
+  if (config.ai.apiKey) {
     if (env.AI_ENABLED == null) config.ai.enabled = true
-    if (!env.AI_PROVIDER) config.ai.provider = 'openrouter'
-    if (!config.ai.model) config.ai.model = 'openai/gpt-4o-mini'
-  }
-  if (config.ai.enabled && config.ai.provider === 'deterministic' && config.ai.apiKey) {
     config.ai.provider = 'openrouter'
+    if (!config.ai.model) config.ai.model = 'openrouter/free'
   }
 
   // Hosted platforms (Railway) inject PORT and expect binding on 0.0.0.0.

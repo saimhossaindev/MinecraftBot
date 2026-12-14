@@ -782,6 +782,51 @@ async function main () {
     assert.strictEqual(combat.assess([]).action, 'none')
   })
 
+  await test('World memory: explored/danger/resources/report', () => {
+    const { WorldMemory } = require('../src/world-memory')
+    const fs = require('fs')
+    const os = require('os')
+    const path = require('path')
+    const file = path.join(os.tmpdir(), `world-memory-test-${Date.now()}.json`)
+    const wm = new WorldMemory(file)
+    wm.recordPosition({ x: 10, y: 64, z: 10 })
+    wm.recordPosition({ x: 40, y: 64, z: 10 })
+    wm.recordResource({ x: 12, y: 60, z: 12 }, 'iron_ore')
+    wm.recordDanger({ x: 10, y: 64, z: 10 }, 'creeper close')
+    wm.setPlace('base', { x: 10, y: 64, z: 10 })
+    assert.strictEqual(wm.summary().exploredChunks, 2)
+    assert.strictEqual(wm.nearestResource({ x: 0, y: 64, z: 0 }, 'iron_ore').x, 12)
+    assert.strictEqual(wm.isDangerous({ x: 11, y: 64, z: 11 }), true)
+    const reloaded = new WorldMemory(file)
+    assert.strictEqual(reloaded.data.places.base.x, 10)
+    assert.ok(wm.report({ data: { outcomes: { mine_iron: { success: 3, failure: 1 } } } })
+      .includes('75% success'))
+    fs.unlinkSync(file)
+  })
+
+  await test('Autonomy cycle: runs plan tasks, AI suggestion added safely', async () => {
+    const { Autonomy } = require('../src/autonomy')
+    const { TaskScheduler } = require('../src/task-scheduler')
+    const scheduler = new TaskScheduler({})
+    const ran = []
+    scheduler.register('gather_wood', async () => { ran.push('wood'); return {} })
+    scheduler.register('mine_iron', async () => { ran.push('iron'); return {} })
+    const autonomy = new Autonomy({
+      config: { autonomy: { intervalSeconds: 5, maxTasksPerRun: 5 } },
+      logger: null,
+      safety: { canAct: () => true, status: () => ({}) },
+      scheduler,
+      ai: { enabled: true, advise: async () => ({ suggestion: 'Mine iron', task: 'mine_iron' }) },
+      getSituation: () => ({ connected: true }),
+      getPlan: () => ({ objective: 'Collect wood', tasks: [{ type: 'gather_wood', title: 'Wood', timeoutSeconds: 60 }] }),
+      getClient: () => ({ state: 'play', spawned: true, combat: { guardEnabled: true, setGuard() {} } }),
+      memory: { data: { objective: 'Survive' } }
+    })
+    const result = await autonomy.cycle()
+    assert.deepStrictEqual(ran, ['wood', 'iron'])
+    assert.strictEqual(result.results.length, 2)
+  })
+
   console.log(`\n${passed} tests passed${process.exitCode ? ' (with failures above)' : ''}`)
 }
 

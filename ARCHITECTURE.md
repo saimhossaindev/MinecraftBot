@@ -32,7 +32,10 @@ job and a small interface; `src/index.js` wires them together.
 | Crafter | `src/crafter.js`, `src/recipes.js` | Recursive crafting, station use, smelting, armor, equipment progression |
 | Miner | `src/miner.js` | Ore veins, staircase/strip mining, torches, lava safety, return home |
 | Combat | `src/combat.js` | Threat assessment, fight/flee, guard mode, shelter |
-| AI advisor | `src/ai.js` | Optional OpenRouter/OpenAI-compatible advisory planner |
+| AI advisor | `src/ai.js` | Optional OpenRouter advisory planner (key only, free model default) |
+| Autonomy | `src/autonomy.js` | Observe-plan-advise-run loop, guard mode, safety-gated |
+| World memory | `src/world-memory.js` | Explored chunks, danger/resource spots, places, learning report |
+| Builder | `src/builder.js` | Hut/wall/farm blueprints, chest storage, lighting |
 | ZIP | `src/zip.js` | From-scratch ZIP reader (store/deflate, CRC32) |
 | Updater | `src/updater.js` | Manifest check, SHA-256 verify, backup, apply, self-test, rollback, auto-apply gate |
 | Dashboard | `src/dashboard/server.js`, `page.js` | Localhost HTTP API + SSE live state + owner controls |

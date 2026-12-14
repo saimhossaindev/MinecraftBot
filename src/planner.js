@@ -118,7 +118,7 @@ function plan (situation, memory = null, config = {}) {
       task('smelt', 'Smelt iron and craft an iron pickaxe', ['craft_furnace', 'smelt_iron', 'craft_iron_pickaxe'])
     ]
     why.push('Iron pickaxe is required for diamond, gold and redstone ores.')
-  } else if (!situation.hasArmor) {
+  } else if (!situation.hasArmor && situation.ironIngots >= 5) {
     objective = 'Craft armor before deep mining'
     tasks = [task('craft_armor', 'Craft the best armor available materials allow',
       ['check_materials', 'craft_armor_pieces', 'equip_armor'])]

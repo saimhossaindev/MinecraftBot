@@ -56,6 +56,10 @@ class Crafter {
       if (playerIndex >= 36 && playerIndex <= 44) return playerIndex + 1
       return null
     }
+    if (context.kind === 'chest') {
+      if (playerIndex >= 9 && playerIndex <= 44) return playerIndex + 18
+      return null
+    }
     if (context.kind === 'furnace') {
       if (playerIndex >= 9 && playerIndex <= 35) return playerIndex - 6
       if (playerIndex >= 36 && playerIndex <= 44) return playerIndex - 6

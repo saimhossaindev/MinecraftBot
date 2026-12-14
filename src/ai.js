@@ -11,7 +11,7 @@
  *
  * Configure with Railway Variables:
  *   OPENROUTER_API_KEY=sk-or-...
- *   OPENROUTER_MODEL=openai/gpt-4o-mini   (any OpenRouter model id)
+ *   OPENROUTER_MODEL=openrouter/free       (default; any OpenRouter model id works)
  * Setting the key enables the AI automatically.
  */
 

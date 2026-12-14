@@ -3,6 +3,8 @@ const fs = require('fs')
 const path = require('path')
 const { ROOT, loadConfig, loadDotEnv, maskedSummary } = require('./config')
 const { AiAdvisor } = require('./ai')
+const { Autonomy } = require('./autonomy')
+const { WorldMemory } = require('./world-memory')
 const { Logger } = require('./logger')
 const { Memory } = require('./memory')
 const { SafetyController } = require('./safety')
@@ -30,6 +32,8 @@ function createBot ({ configPath, dataDir } = {}) {
 
   const logger = new Logger(path.join(ROOT, 'logs'))
   const memory = new Memory(path.join(data, 'memory.json'))
+  const worldMemory = new WorldMemory(path.join(data, 'world-memory.json'))
+  let lastWorldRecordAt = 0
   if (!memory.data.objective && config.bot.objective) memory.setObjective(config.bot.objective)
 
   for (const warning of config.warnings || []) logger.warn('config', warning)
@@ -48,6 +52,21 @@ function createBot ({ configPath, dataDir } = {}) {
   function updateSnapshot (next) {
     const wasConnected = snapshot.connected
     snapshot = { ...snapshot, ...next }
+    if (snapshot.connected && snapshot.position && Date.now() - lastWorldRecordAt > 10000) {
+      lastWorldRecordAt = Date.now()
+      worldMemory.recordPosition(snapshot.position)
+      const situationNow = observe(snapshot)
+      for (const opportunity of situationNow.opportunities.slice(0, 3)) {
+        if (opportunity.position) worldMemory.recordResource(opportunity.position, opportunity.name)
+      }
+      for (const threat of situationNow.threats) {
+        if (threat.distance != null && threat.distance < 6) {
+          worldMemory.recordDanger(snapshot.position, `${threat.name} close`)
+          break
+        }
+      }
+      worldMemory.save()
+    }
     // Connection changes replan immediately; other live events at most every
     // 2 seconds, with a trailing replan so the dashboard never goes stale.
     if (snapshot.connected !== wasConnected || Date.now() - lastReplanAt > 2000) {
@@ -108,7 +127,13 @@ function createBot ({ configPath, dataDir } = {}) {
   scheduler.register('craft_tool', async () => requireInGame().crafter.upgradeEquipment())
   scheduler.register('craft_armor', async () => {
     const client = requireInGame()
+    for (const piece of ['iron_helmet', 'iron_chestplate', 'iron_leggings', 'iron_boots']) {
+      if (client.inventory.countOf(piece) === 0) {
+        await client.crafter.craft(piece, 1).catch(() => null)
+      }
+    }
     const equipped = await client.crafter.equipArmor()
+    if (!equipped.length) throw new Error('No armor crafted or equipped (need iron/leather)')
     return { equipped }
   })
   scheduler.register('smelt', async () => {
@@ -140,10 +165,41 @@ function createBot ({ configPath, dataDir } = {}) {
     await client.actions.eat().catch(() => null)
     return { torches: client.inventory.countOf('torch'), food: client.food }
   })
+  scheduler.register('heal', async () => {
+    const client = requireInGame()
+    const eaten = await client.actions.eat().catch(() => null)
+    const deadline = Date.now() + 60000
+    while ((client.health ?? 20) < 14 && Date.now() < deadline) {
+      await new Promise(resolve => setTimeout(resolve, 2000))
+      if ((client.food ?? 20) < 18) await client.actions.eat().catch(() => null)
+    }
+    return { eaten, health: client.health }
+  })
   scheduler.register('escape', async () => requireInGame().combat.flee())
   scheduler.register('defend', async () => requireInGame().combat.defend())
   scheduler.register('fight', async () => requireInGame().combat.fight())
   scheduler.register('shelter', async () => requireInGame().combat.shelter())
+  scheduler.register('storage', async () => requireInGame().builder.depositValuables())
+  scheduler.register('base', async () => {
+    const client = requireInGame()
+    const lighting = await client.builder.lightBase().catch(() => ({ torchesPlaced: 0 }))
+    const storage = await client.builder.depositValuables().catch(error => ({ error: error.message }))
+    return { lighting, storage }
+  })
+  scheduler.register('explore', async () => {
+    const client = requireInGame()
+    const position = client.physics.position
+    const angle = Math.random() * Math.PI * 2
+    const goal = {
+      x: position.x + Math.cos(angle) * 48,
+      y: position.y,
+      z: position.z + Math.sin(angle) * 48
+    }
+    await client.goto(goal, { radius: 3, timeoutMs: 120000 }).catch(() => null)
+    worldMemory.recordPosition(client.physics.position)
+    worldMemory.save()
+    return { exploredTo: client.physics.position }
+  })
   scheduler.register('connect', async () => connection.connectBot())
   scheduler.register('observe_world', async () => {
     const client = requireInGame()
@@ -289,6 +345,47 @@ function createBot ({ configPath, dataDir } = {}) {
         connection.client.combat.shelter()
           .then(result => reply(`Sheltered (${result.blocksPlaced} blocks).`))
           .catch(error => reply(`Shelter failed: ${error.message}`))
+      } else if (lower === 'build hut' || lower === 'build base' || lower === 'hut') {
+        reply('Building hut.')
+        connection.client.builder.buildHut()
+          .then(result => reply(`Hut built: ${result.blocksPlaced}/${result.total} blocks${result.chestPlaced ? ', chest inside' : ''}.`))
+          .catch(error => reply(`Build failed: ${error.message}`))
+      } else if (lower === 'build wall' || lower === 'wall') {
+        reply('Building perimeter wall.')
+        connection.client.builder.buildWall()
+          .then(result => reply(`Wall built: ${result.blocksPlaced}/${result.total} blocks.`))
+          .catch(error => reply(`Wall failed: ${error.message}`))
+      } else if (lower === 'build farm' || lower === 'farm') {
+        reply('Building farm.')
+        connection.client.builder.buildFarm()
+          .then(result => reply(`Farm: tilled ${result.tilled}, planted ${result.planted} ${result.seeds}.`))
+          .catch(error => reply(`Farm failed: ${error.message}`))
+      } else if (lower === 'store' || lower === 'deposit') {
+        connection.client.builder.depositValuables()
+          .then(result => reply(`Deposited ${result.deposited} items into chest.`))
+          .catch(error => reply(`Deposit failed: ${error.message}`))
+      } else if (lower === 'light base' || lower === 'lighting') {
+        connection.client.builder.lightBase()
+          .then(result => reply(`Placed ${result.torchesPlaced} torches.`))
+          .catch(error => reply(`Lighting failed: ${error.message}`))
+      } else if (lower.startsWith('remember ')) {
+        const name = message.slice('remember '.length).trim()
+        const place = worldMemory.setPlace(name, connection.client.physics.position)
+        reply(`Remembered ${name} at ${place.x}, ${place.y}, ${place.z}.`)
+      } else if (lower === 'places') {
+        const places = Object.entries(worldMemory.data.places)
+        reply(places.length ? places.map(([n, p]) => `${n}: ${p.x},${p.y},${p.z}`).join(' | ') : 'No places remembered yet.')
+      } else if (lower === 'report' || lower === 'memory') {
+        reply(worldMemory.report(memory).split('\n').slice(0, 4).join(' | '))
+      } else if (lower === 'autonomy on' || lower === 'auto on' || lower === 'play') {
+        autonomy.setEnabled(true)
+        reply('Autonomy ON. I will play by myself: plan, gather, craft, mine, defend.')
+      } else if (lower === 'autonomy off' || lower === 'auto off' || lower === 'stop playing') {
+        autonomy.setEnabled(false)
+        reply('Autonomy OFF.')
+      } else if (lower === 'autonomy' || lower === 'status') {
+        const status = autonomy.status()
+        reply(`Autonomy ${status.enabled ? 'ON' : 'OFF'}, cycles ${status.cycles}, tasks ${status.tasksRun}. Plan: ${currentPlan?.objective || 'none'}`)
       } else if (lower === 'ai' || lower === 'ai plan' || lower === 'advice') {
         reply('Asking AI advisor...')
         ai.advise({ situation: observe(snapshot), currentPlan, objective: memory.data.objective })
@@ -325,6 +422,13 @@ function createBot ({ configPath, dataDir } = {}) {
     })
   })
 
+  const autonomy = new Autonomy({
+    config, logger, safety, scheduler, ai, memory,
+    getSituation: () => observe(snapshot),
+    getPlan: () => replan('autonomy cycle'),
+    getClient: () => connection.client
+  })
+
   function getState () {
     const situation = observe(snapshot)
     return {
@@ -339,6 +443,8 @@ function createBot ({ configPath, dataDir } = {}) {
       memory: memory.summary(),
       update: updater.status(),
       ai: ai.status(),
+      autonomy: autonomy.status(),
+      worldMemory: worldMemory.summary(),
       config: maskedSummary(config),
       configWarnings: config.warnings || [],
       logs: logger.recent(80)
@@ -432,6 +538,28 @@ function createBot ({ configPath, dataDir } = {}) {
       case 'scan-ores':
         return { veins: requireInGame().miner.scanOres().slice(0, 10)
           .map(v => ({ ore: v.ore, blocks: v.blocks.length, value: v.value })) }
+      case 'move': {
+        const client = requireInGame()
+        const direction = String(value || '')
+        const controls = client.physics.controls
+        if (direction === 'jump') controls.jump = true
+        else if (['forward', 'back', 'left', 'right'].includes(direction)) controls[direction] = true
+        else throw new Error(`Unknown move direction: ${direction}`)
+        setTimeout(() => {
+          controls.forward = controls.back = controls.left = controls.right = controls.jump = false
+        }, 700)
+        return { moving: direction }
+      }
+      case 'build-hut':
+        return requireInGame().builder.buildHut()
+      case 'build-wall':
+        return requireInGame().builder.buildWall()
+      case 'build-farm':
+        return requireInGame().builder.buildFarm()
+      case 'deposit':
+        return requireInGame().builder.depositValuables()
+      case 'autonomy':
+        return { autonomy: autonomy.setEnabled(value !== 'off' && value !== false) }
       case 'ai-advise': {
         const advice = await ai.advise({
           situation: observe(snapshot),
@@ -469,10 +597,25 @@ function createBot ({ configPath, dataDir } = {}) {
   }
 
   return {
-    config, logger, memory, safety, scheduler, connection, updater, dashboard,
+    config, logger, memory, safety, scheduler, connection, updater, dashboard, autonomy, ai,
     getState, control, replan,
     setSnapshot (next) {
       snapshot = { ...snapshot, ...next }
+    if (snapshot.connected && snapshot.position && Date.now() - lastWorldRecordAt > 10000) {
+      lastWorldRecordAt = Date.now()
+      worldMemory.recordPosition(snapshot.position)
+      const situationNow = observe(snapshot)
+      for (const opportunity of situationNow.opportunities.slice(0, 3)) {
+        if (opportunity.position) worldMemory.recordResource(opportunity.position, opportunity.name)
+      }
+      for (const threat of situationNow.threats) {
+        if (threat.distance != null && threat.distance < 6) {
+          worldMemory.recordDanger(snapshot.position, `${threat.name} close`)
+          break
+        }
+      }
+      worldMemory.save()
+    }
       return replan('world update')
     },
     updateSnapshot,
@@ -485,6 +628,7 @@ function createBot ({ configPath, dataDir } = {}) {
       connection.checkServer().catch(() => {
         logger.warn('bot', 'Server check failed; reconnect checks will keep trying.')
       })
+      if (config.autonomy.enabled) autonomy.setEnabled(true)
       if (config.connection.autoConnect) {
         connection.connectBot().catch(error => {
           logger.warn('bot', `Auto-connect failed: ${error.message}`)

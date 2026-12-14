@@ -33,13 +33,12 @@ advisory planner, add two more Variables:
 | Variable | Value |
 | --- | --- |
 | `OPENROUTER_API_KEY` | your key from https://openrouter.ai/keys |
-| `OPENROUTER_MODEL` | e.g. `openai/gpt-4o-mini` (any OpenRouter model id) |
+| `OPENROUTER_MODEL` | optional — defaults to `openrouter/free` |
 
 Setting the key turns the AI on automatically. The AI only *advises*
 (dashboard "Ask AI" button, or type `ai` in game chat as owner); the
 deterministic planner and safety rules stay in charge of execution.
-Any OpenAI-compatible API also works via `AI_PROVIDER=openai-compatible`,
-`AI_API_KEY`, `AI_MODEL`, `AI_BASE_URL`.
+That is the only AI key you need — no second API key.
 
 ## All variables
 
@@ -67,13 +66,9 @@ plus warnings for anything missing or invalid.
 | `DASHBOARD_HOST` | `0.0.0.0` | Dashboard bind host (Railway sets this via PORT) |
 | `DASHBOARD_PORT` | `8787` | Dashboard port (Railway provides PORT automatically) |
 | `AI_ENABLED` | `true` | Enable the LLM advisory planner |
-| `AI_PROVIDER` | `openrouter` | deterministic, openrouter, or openai-compatible |
 | `OPENROUTER_API_KEY` | `sk-or-...` | OpenRouter API key (from openrouter.ai/keys) |
-| `OPENROUTER_MODEL` | `openai/gpt-4o-mini` | OpenRouter model id |
+| `OPENROUTER_MODEL` | `openrouter/free` | OpenRouter model id (default openrouter/free) |
 | `OPENROUTER_BASE_URL` | `https://openrouter.ai/api/v1` | OpenRouter API base URL |
-| `AI_API_KEY` | `sk-...` | Generic AI key (alternative to OPENROUTER_API_KEY) |
-| `AI_MODEL` | `gpt-4o-mini` | Generic AI model (alternative to OPENROUTER_MODEL) |
-| `AI_BASE_URL` | `https://api.openai.com/v1` | Generic OpenAI-compatible base URL |
 | `AI_TEMPERATURE` | `0.3` | LLM temperature 0-2 |
 | `AI_MAX_TOKENS` | `500` | LLM max reply tokens |
 | `AI_DECISION_INTERVAL_SECONDS` | `20` | How often the AI may advise (future autonomy) |
