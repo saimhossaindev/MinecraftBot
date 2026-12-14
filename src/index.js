@@ -403,10 +403,15 @@ function createBot ({ configPath, dataDir } = {}) {
     }
   }
 
+  let lastPlanLogKey = ''
   function replan (reason = 'state changed') {
     lastReplanAt = Date.now()
     currentPlan = plan(observe(snapshot), memory, config)
-    logger.info('planner', `Plan (${reason}): ${currentPlan.objective} — ${currentPlan.explanation}`)
+    const key = `${currentPlan.objective}|${currentPlan.tasks.map(t => t.type).join(',')}`
+    if (key !== lastPlanLogKey) {
+      lastPlanLogKey = key
+      logger.info('planner', `Plan (${reason}): ${currentPlan.objective} — ${currentPlan.explanation}`)
+    }
     return currentPlan
   }
 

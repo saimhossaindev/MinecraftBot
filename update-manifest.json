@@ -1,7 +1,7 @@
 {
-  "version": "1.3.0",
-  "url": "https://github.com/saimhossaindev/MinecraftBot/releases/download/v1.3.0/kit-minecraft-ai-v1.3.0.zip",
-  "sha256": "e4ef05299c612d5dc5e4cf29143fc445be792df7e1bb45f1b0abcc4514ac523c",
-  "notes": "v1.3.0: anti-stuck - food/wood explore fallback, crops/berries harvest, AI unstick advice, explore instead of idling.",
+  "version": "1.3.1",
+  "url": "https://github.com/saimhossaindev/MinecraftBot/releases/download/v1.3.1/kit-minecraft-ai-v1.3.1.zip",
+  "sha256": "555c93562c95232bc9f05ab581da6e0d57f364a97d1d65b63b5ccf09ebdb8054",
+  "notes": "v1.3.1: AI asked every autonomy cycle, dashboard AI requests/error/advice, planner log dedupe.",
   "channel": "stable"
 }

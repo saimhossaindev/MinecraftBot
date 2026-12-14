@@ -106,14 +106,15 @@ class Autonomy {
     let tasks = currentPlan.tasks.slice(0, this.config.maxTasksPerRun || 5)
 
     // Optional AI advice: only outside survival emergencies, only real tasks.
-    if (this.ai?.enabled && (!SURVIVAL_OBJECTIVES.test(currentPlan.objective) || this.stuckCount >= 1)) {
+    if (this.ai?.enabled) {
       try {
         const advice = await this.ai.advise({
           situation,
           currentPlan,
           objective: this.memory?.data?.objective || ''
         })
-        if (advice.task && advice.task !== 'none' &&
+        const mayExecute = !SURVIVAL_OBJECTIVES.test(currentPlan.objective) || this.stuckCount >= 1
+        if (mayExecute && advice.task && advice.task !== 'none' &&
           this.scheduler.handlers.has(advice.task) &&
           !tasks.some(t => t.type === advice.task)) {
           this.logger?.info('autonomy',

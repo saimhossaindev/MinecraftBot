@@ -257,7 +257,10 @@ function render(s) {
     row('Autonomy', s.autonomy && s.autonomy.enabled ? 'ON' : 'OFF') +
     row('Cycles / tasks', s.autonomy ? s.autonomy.cycles + ' / ' + s.autonomy.tasksRun : null) +
     row('AI advisor', s.ai && s.ai.enabled ? s.ai.provider + ' / ' + s.ai.model : 'off (set OPENROUTER_API_KEY)') +
-    (s.ai && s.ai.lastAdvice ? row('Last AI advice', s.ai.lastAdvice.suggestion) : '') +
+    row('AI requests', s.ai ? s.ai.requestCount : 0) +
+    (s.ai && s.ai.lastAdvice ? row('Last AI advice', s.ai.lastAdvice.suggestion + ' (' + s.ai.lastAdvice.task + ')') : row('Last AI advice', 'none yet')) +
+    (s.ai && s.ai.lastError ? row('AI error', s.ai.lastError.slice(0, 120)) : '') +
+    row('Stuck count', s.autonomy ? s.autonomy.stuckCount : 0) +
     row('Explored chunks', s.worldMemory && s.worldMemory.exploredChunks) +
     row('Danger spots', s.worldMemory && s.worldMemory.dangerSpots) +
     row('Resource spots', s.worldMemory && s.worldMemory.resourceSpots)
