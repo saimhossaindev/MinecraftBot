@@ -16,7 +16,7 @@ const summary0 = results => results.map(r => `${r.type}:${r.ok ? 'ok' : 'fail'}`
 const SURVIVAL_OBJECTIVES = /survive|escape|avoid combat|obtain and eat|connect/i
 
 class Autonomy {
-  constructor ({ config, logger, safety, scheduler, ai, getSituation, getPlan, getClient, memory }) {
+  constructor ({ config, logger, safety, scheduler, ai, getSituation, getPlan, getClient, memory, brain = null }) {
     this.config = config.autonomy || {}
     this.logger = logger
     this.safety = safety
@@ -26,6 +26,7 @@ class Autonomy {
     this.getPlan = getPlan
     this.getClient = getClient
     this.memory = memory
+    this.brain = brain
     this.enabled = false
     this.running = false
     this.cycles = 0
@@ -115,6 +116,7 @@ class Autonomy {
       if (mayExecute && advice.task && advice.task !== 'none' &&
         this.scheduler.handlers.has(advice.task) &&
         !tasks.some(t => t.type === advice.task)) {
+        this.brain?.recordAi(advice, true, 'validated task, safe to run')
         this.logger?.info('autonomy',
           `AI ${this.stuckCount >= 1 ? 'unstick ' : ''}suggests ${advice.task}: ${advice.suggestion} — adding after plan tasks`)
         tasks = [...tasks, {
@@ -125,6 +127,7 @@ class Autonomy {
           recovery: 'Re-observe and replan'
         }]
       } else if (advice.task && advice.task !== 'none') {
+        this.brain?.recordAi(advice, false, 'survival plan runs first / invalid task')
         this.logger?.info('autonomy',
           `AI suggests ${advice.task} (${advice.suggestion}); survival plan runs first`)
       }

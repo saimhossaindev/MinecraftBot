@@ -173,6 +173,12 @@ class ConnectionManager extends EventEmitter {
       this.onSnapshot({ connected: false })
       this.emit('change', this.status())
       if (!this.intentionalDisconnect && this.config.connection.autoReconnect && this.config.connection.autoConnect) {
+        if (/duplicate/i.test(String(reason))) {
+          // Another instance (old Railway deploy) is still logged in.
+          // Wait long enough for it to die instead of join/leave looping.
+          this.logger.warn('connection', 'Duplicate login: waiting 45s for the other instance to stop')
+          this.reconnectAttempts = 4
+        }
         this.scheduleReconnect(() => this.connectBot().catch(() => {}))
       }
     })

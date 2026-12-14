@@ -126,6 +126,7 @@ const DASHBOARD_HTML = `<!doctype html>
   <section class="card"><h2>World around bot</h2><div id="world"></div></section>
   <section class="card"><h2>Memory</h2><div id="memory"></div></section>
   <section class="card"><h2>World map (bot in center)</h2><canvas id="map" width="330" height="330" style="width:100%;image-rendering:pixelated;border-radius:8px"></canvas><p class="sub" id="mapInfo"></p></section>
+  <section class="card"><h2>Minecore Brain</h2><div id="brain"></div></section>
   <section class="card"><h2>Autonomy & AI</h2><div id="autonomy"></div></section>
   <section class="card"><h2>Configuration (Railway Variables)</h2><div id="config"></div><p class="sub">Change values in Railway → Variables, then redeploy. Secrets are masked.</p></section>
   <section class="card"><h2>Auto-update</h2><div id="update"></div></section>
@@ -253,6 +254,14 @@ function render(s) {
     ctx.fill()
     el('mapInfo').textContent = 'Center: ' + map.center.x + ', ' + map.center.y + ', ' + map.center.z
   }
+  var brain = s.brain || {}
+  var hier = brain.hierarchy || {}
+  el('brain').innerHTML =
+    row('Independent brain', brain.independent ? 'ON (works without AI)' : 'off') +
+    row('Main goal', hier.mainGoal) +
+    row('Current objective', hier.currentObjective) +
+    (hier.subgoals ? '<ul>' + hier.subgoals.map(function (g) { return '<li>' + (g.done ? '✓ ' : '○ ') + esc(g.name) + '</li>' }).join('') + '</ul>' : '') +
+    (brain.aiLog && brain.aiLog.length ? '<p class="sub">AI recommendations: ' + brain.aiLog.map(function (a) { return (a.accepted ? 'accepted ' : 'rejected ') + esc(a.task || '') }).join(', ') + '</p>' : '<p class="sub">No AI recommendations yet.</p>')
   el('autonomy').innerHTML =
     row('Autonomy', s.autonomy && s.autonomy.enabled ? 'ON' : 'OFF') +
     row('Cycles / tasks', s.autonomy ? s.autonomy.cycles + ' / ' + s.autonomy.tasksRun : null) +

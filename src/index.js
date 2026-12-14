@@ -4,6 +4,7 @@ const path = require('path')
 const { ROOT, loadConfig, loadDotEnv, maskedSummary } = require('./config')
 const { AiAdvisor } = require('./ai')
 const { Autonomy } = require('./autonomy')
+const { Brain } = require('./brain')
 const { WorldMemory } = require('./world-memory')
 const { Logger } = require('./logger')
 const { Memory } = require('./memory')
@@ -427,7 +428,9 @@ function createBot ({ configPath, dataDir } = {}) {
     })
   })
 
+  const brain = new Brain({ memory, worldMemory })
   const autonomy = new Autonomy({
+    brain,
     config, logger, safety, scheduler, ai, memory,
     getSituation: () => observe(snapshot),
     getPlan: () => replan('autonomy cycle'),
@@ -449,6 +452,7 @@ function createBot ({ configPath, dataDir } = {}) {
       update: updater.status(),
       ai: ai.status(),
       autonomy: autonomy.status(),
+      brain: brain.status(currentPlan, situation),
       worldMemory: worldMemory.summary(),
       config: maskedSummary(config),
       configWarnings: config.warnings || [],
