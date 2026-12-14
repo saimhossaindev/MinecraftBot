@@ -1,7 +1,7 @@
 {
-  "version": "1.4.1",
-  "url": "https://github.com/saimhossaindev/MinecraftBot/releases/download/v1.4.1/kit-minecraft-ai-v1.4.1.zip",
-  "sha256": "75168835a7854396c10b34a729a3e0b1bbcd2e32a378f33fd8aed9f0ea0e8efe",
-  "notes": "v1.4.1: bigger logs section, reconnect actually retries join, protocol rotation on join failure.",
+  "version": "1.4.2",
+  "url": "https://github.com/saimhossaindev/MinecraftBot/releases/download/v1.4.2/kit-minecraft-ai-v1.4.2.zip",
+  "sha256": "cc68b54393d5f4420bdde2164e3c4d6a29fe535fba19390eefc50b0a663365c9",
+  "notes": "v1.4.2: join fixes - cached protocol detect, faster ping/reconnect, protocol rotation.",
   "channel": "stable"
 }

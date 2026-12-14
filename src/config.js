@@ -17,7 +17,7 @@ function deepMerge (base, override) {
 const DEFAULTS = {
   bot: { username: 'KitBot', owner: '', objective: 'Start a survival adventure', viewDistance: 8 },
   server: { host: 'localhost', port: 25565, protocolVersion: 767, auth: 'offline', profileName: 'default' },
-  connection: { autoConnect: false, autoReconnect: true, reconnectBaseSeconds: 10, reconnectMaxSeconds: 300 },
+  connection: { autoConnect: false, autoReconnect: true, reconnectBaseSeconds: 5, reconnectMaxSeconds: 60 },
   survival: { lowHealth: 6, lowFood: 6, retreatHealth: 8, avoidNightTravel: true },
   ai: {
     enabled: false,

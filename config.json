@@ -17,8 +17,8 @@
   },
   "connection": {
     "autoReconnect": true,
-    "reconnectBaseSeconds": 10,
-    "reconnectMaxSeconds": 300,
+    "reconnectBaseSeconds": 5,
+    "reconnectMaxSeconds": 60,
     "autoConnect": false
   },
   "dashboard": {

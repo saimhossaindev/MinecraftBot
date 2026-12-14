@@ -10,7 +10,7 @@ const {
  * Handshake (next state = status) -> Status Request -> Status Response (JSON)
  * -> Ping -> Pong (latency). No Mineflayer, no libraries.
  */
-function pingServer ({ host, port = 25565, protocolVersion = 767, timeoutMs = 8000 }) {
+function pingServer ({ host, port = 25565, protocolVersion = 767, timeoutMs = 5000 }) {
   return new Promise((resolve, reject) => {
     const socket = net.createConnection({ host, port })
     const reader = new PacketReader()

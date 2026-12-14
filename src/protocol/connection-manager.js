@@ -58,6 +58,7 @@ class ConnectionManager extends EventEmitter {
    * the server answers with a real protocol number.
    */
   async detectProtocol (host, port, configured) {
+    if (this.knownProtocol && VERSIONS[this.knownProtocol]) return this.knownProtocol
     const byName = {}
     for (const [protocol, info] of Object.entries(VERSIONS)) byName[info.minecraft] = Number(protocol)
     const candidates = [...new Set([configured, 763, 767, 774, 775].filter(Boolean))]
@@ -65,9 +66,9 @@ class ConnectionManager extends EventEmitter {
       const status = await pingServer({ host, port, protocolVersion: candidate })
       this.lastStatus = status
       const serverProtocol = status.version?.protocol
-      if (serverProtocol && VERSIONS[serverProtocol]) return serverProtocol
+      if (serverProtocol && VERSIONS[serverProtocol]) { this.knownProtocol = serverProtocol; return serverProtocol }
       const nameMatch = String(status.version?.name || '').match(/(\d+\.\d+(?:\.\d+)?)/)
-      if (nameMatch && byName[nameMatch[1]]) return byName[nameMatch[1]]
+      if (nameMatch && byName[nameMatch[1]]) { this.knownProtocol = byName[nameMatch[1]]; return this.knownProtocol }
       if (serverProtocol && serverProtocol !== -1) {
         this.logger.warn('connection',
           `Server protocol ${serverProtocol} (${status.version.name}) is not supported yet; ` +
@@ -178,6 +179,7 @@ class ConnectionManager extends EventEmitter {
 
     try {
       await client.connect()
+      this.knownProtocol = protocolVersion
       this.state = 'in-game'
       this.reconnectAttempts = 0
       pushSnapshot()
@@ -188,6 +190,7 @@ class ConnectionManager extends EventEmitter {
       this.emit('change', this.status())
       // Rotate protocol for the next attempt: if the ping failed we may
       // have guessed the wrong version (e.g. 767 against a 1.20.1 server).
+      this.knownProtocol = null
       const order = [763, 767, 774, 775]
       const current = Number(this.config.server.protocolVersion) || 767
       const next = order[(order.indexOf(current) + 1) % order.length]
